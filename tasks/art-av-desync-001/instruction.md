@@ -1,10 +1,15 @@
-The video `/workspace/input.mp4` (`24.0 s`, with audio) consists of 6 consecutive clips (`Clip 1` through `Clip 6`) of hands typing on a mechanical keyboard recorded with a close-up microphone and zero background music. Each clip is preceded by a `0.8 s` silent title card (`Clip 1`..`Clip 6`) followed by `3.2 s` of typing footage:
-- `clip_1`: `0.8s – 4.0s`
-- `clip_2`: `4.8s – 8.0s`
-- `clip_3`: `8.8s – 12.0s`
-- `clip_4`: `12.8s – 16.0s`
-- `clip_5`: `16.8s – 20.0s`
-- `clip_6`: `20.8s – 24.0s`
+The video `/workspace/input.mp4` (about 24 s, with audio) contains six clips of hands typing on a mechanical keyboard, recorded with a close-up microphone and no background music. Each clip begins with a title card followed by 3.2 s of typing footage.
+
+The time windows below are nominal. The frame ranges identify the typing footage in the supplied 30 fps video, using zero-based indices with both endpoints included. Use the original audio and video timestamps when comparing events.
+
+| Clip | Nominal window (s) | Typing frames |
+| --- | --- | --- |
+| `clip_1` | 0.8–4.0 | 25–120 |
+| `clip_2` | 4.8–8.0 | 145–240 |
+| `clip_3` | 8.8–12.0 | 265–360 |
+| `clip_4` | 12.8–16.0 | 385–480 |
+| `clip_5` | 16.8–20.0 | 505–600 |
+| `clip_6` | 20.8–24.0 | 625–720 |
 
 Within each clip independently, a constant artificial audio-video time offset `offset_ms` (in milliseconds, between `-350` and `+350` ms) has been applied to the audio track relative to the original synchronized video:
 - A **positive** `offset_ms` (`> 0`) means the **audio is delayed (lags behind the video)** — you hear each keystroke `offset_ms` milliseconds *after* the finger visually strikes the key.
