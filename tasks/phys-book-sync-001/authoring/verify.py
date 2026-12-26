@@ -20,7 +20,12 @@ CENTRES = {
 }
 # Visible spine endpoints. Allow either assignment across cameras.
 SPINES = {
-    1: {"A3": [(350, 138), (260, 172)], "B1": [(392, 109), (282, 114)]},
+    1: {
+        "A2": [(207, 154), (269, 172)],
+        "A3": [(350, 138), (260, 172)],
+        "B1": [(392, 109), (282, 114)],
+        "B2": [(251, 151), (322, 125)],
+    },
     10: {
         "A1": [(349, 55), (311, 122)],
         "A3": [(275, 98), (306, 173)],
@@ -28,7 +33,11 @@ SPINES = {
         "B2": [(291, 61), (277, 168)],
     },
 }
-RADIUS = 12
+# In frame 10 one corner in A2 is incompatible with all four corners
+# in B3, even without identifying the visible cover.
+A2_CORNER = (256, 68)
+B3_CORNERS = [(250, 82), (233, 127), (273, 176), (298, 134)]
+RADIUS = 16
 
 
 def determinant(rows):
@@ -55,6 +64,10 @@ def incompatible(cameras, a, b):
 
 
 def reasons(cameras, a, b):
+    if (a,b) == ("A2","B3") and all(
+        incompatible(cameras, A2_CORNER, point) for point in B3_CORNERS
+    ):
+        yield "corner at 10"
     for frame, x, y in zip((1, 5, 10), CENTRES[a], CENTRES[b]):
         if incompatible(cameras, x, y):
             yield f"centre at {frame}"

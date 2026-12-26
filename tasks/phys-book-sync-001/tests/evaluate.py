@@ -1,4 +1,4 @@
-"""Offline exact-match grader for the single synchronized pair."""
+"""Offline binary grading for the synchronized pair and four 3D spine segments."""
 
 import json
 from pathlib import Path
@@ -7,30 +7,70 @@ import stat
 import sys
 
 
-def parse(pairs):
-    if len(pairs) != 1 or pairs[0][0] != "match":
-        raise ValueError("expected exactly one match key")
-    value = pairs[0][1]
-    if not isinstance(value, str) or not re.fullmatch(r"A[123]\+B[123]", value):
+def unique(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("duplicate key")
+    return data
+
+
+def parse(path):
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("expected regular file")
+    with path.open("rb") as stream:
+        data = stream.read(4097)
+    if len(data) > 4096:
+        raise ValueError("answer too large")
+    answer = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique)
+    if type(answer) is not dict or set(answer) != {"match", "spine_mm"}:
+        raise ValueError("expected match and spine_mm")
+    label = answer["match"]
+    if type(label) is not str or not re.fullmatch(r"A[123]\+B[123]", label):
         raise ValueError("invalid pair")
-    return {"match": value}
+    segments = answer["spine_mm"]
+    if type(segments) is not dict or set(segments) != {"1", "4", "8", "10"}:
+        raise ValueError("expected the four requested frames")
+    for segment in segments.values():
+        if type(segment) is not list or len(segment) != 2:
+            raise ValueError("expected two endpoints")
+        for point in segment:
+            if (
+                type(point) is not list
+                or len(point) != 3
+                or any(type(x) is not int for x in point)
+            ):
+                raise ValueError("expected integer world coordinates")
+    return answer
+
+
+def fits(points, reference):
+    # The order is free. Require a bijection and compare squared integer
+    # distances to keep both sides of the inclusive boundary exact.
+    return any(
+        all(
+            sum((x - y) ** 2 for x, y in zip(p, q)) <= 25**2
+            for p, q in zip(candidate, reference)
+        )
+        for candidate in (points, points[::-1])
+    )
 
 
 def evaluate(path):
-    expected = json.loads(Path(__file__).with_name("gt.json").read_text())
+    gt = json.loads(Path(__file__).with_name("gt.json").read_text())
     try:
-        if not stat.S_ISREG(path.lstat().st_mode):
-            raise ValueError("expected regular file")
-        with path.open("rb") as stream:
-            data = stream.read(4097)
-        if len(data) > 4096:
-            raise ValueError("answer too large")
-        answer = json.loads(data.decode("utf-8-sig"), object_pairs_hook=parse)
-        if not isinstance(answer, dict):
-            raise ValueError("expected object")
+        answer = parse(path)
     except (OSError, ValueError, RecursionError):
         return {"valid_format": False, "reward": 0}
-    return {"valid_format": True, "reward": int(answer == expected)}
+    matched = answer["match"] == gt["match"]
+    hits = sum(
+        fits(answer["spine_mm"][key], ref) for key, ref in gt["spine_mm"].items()
+    )
+    return {
+        "valid_format": True,
+        "correct_pair": matched,
+        "correct_segments": hits,
+        "reward": int(matched and hits == 4),
+    }
 
 
 if __name__ == "__main__":

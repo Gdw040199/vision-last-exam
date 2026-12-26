@@ -1,0 +1,58 @@
+{
+  "sha256": {
+    "instruction.md": "a5c7fbca7adeb8667e04f773df52bc10b9ded9bb2101760be78764be2c017c1f",
+    "cameras.json": "7e9f8440156340ec45417bc8eed23960a58470b6536ca73f91f34b942f778dc8",
+    "A1.png": "f2b84a1ad86429bfcbe6127e65188d296ed54ea92de89c7a5f2ca5654c8462e1",
+    "A2.png": "6f3b5a2c5a3614e90350d900d08e14dbcb9a69fb9fdbfbb5c4cdda9c5184376b",
+    "A3.png": "5a60b194145bdbeeb419bb5715bea6fbf44df52358c5540b1f595d621d12f88f",
+    "B1.png": "e00e8af7798428eb579eeb0a0ddb9974890f498cdf0a2d9603e0f092d8f0a418",
+    "B2.png": "6ee248d653519f218ccf04ac22df13b2a99f6e8b5cbedd9d327c9c00457b7dbd",
+    "B3.png": "ea3e054d3e6d728c39363b70d588cb6b1988d714220fd5d0afed0edff499cec9"
+  },
+  "mp4": {
+    "A1.mp4": "cc87c73cba51f45a9a92e0bf241c6d0effaaa26134272681704c0e419e3e3f81",
+    "A2.mp4": "e135c83748c1c4e696bf7960f2e575c94d6e69afe46128adfb9970607a43fa3c",
+    "A3.mp4": "2d2aa5c39b84ddbe05a52ca388ed3360d43f1a7c05d7a0c0474fd6b086c904e6",
+    "B1.mp4": "188c27e204b6f7dbb67f2768880a0b6c14e5290f2d916ea52ef819feca45a2f7",
+    "B2.mp4": "24f22f9d93ca9aa03e3f2083969cc4496662c0cf09a93a7749b65f53e702f64b",
+    "B3.mp4": "0f3404d76d1f1bc44bef6804d136df220f2906674093945facb0fa940dd69a7a"
+  },
+  "bgr": {
+    "A1.png": "917e64ff405710ccd52e1f95bfadd22e4052b02779ddaa50661f924b3ab45d2e",
+    "A2.png": "3d4452a7221e43dea7ac05cffb04976a8d82407f372a9a98ae7d48597e881346",
+    "A3.png": "7d6bc2e252ab44925affe75c114502723b6251d99cbf8f438b0beab8e8c55bb9",
+    "B1.png": "2ec2937383968114eb47cf225c8aa1d4c3cde2ee049568f932a30bfe4f3c3e5e",
+    "B2.png": "cad6786e782646148a2d9a728f6f03946af875ee714734f4cafb9398c0fd884d",
+    "B3.png": "308ff647ae45d27f6bcfdbcdb4fc80c082f8eb6b1ae175525f9f8f53d17e4db6"
+  },
+  "trials": [
+    {
+      "model": "DeepSeek-V4.1-Flash",
+      "client": "DeepSeek Harness 0.3.0-rc.5 (ACP)",
+      "effort_requested": "high",
+      "delivery_note": "In this direct visual trial, the six MP4s have been decoded to six PNGs in order A1, A2, A3, B1, B2, B3. Each PNG contains all ten unmarked frames at native resolution, in five rows of two frames. Read rows top to bottom, left before right within each row. Coordinates are local to each 448 x 360 frame. The camera file is reproduced below. No tools, file access or web search are available. Return the contents of answer.json alone, with your best estimates for all fields. Keep reasoning concise (aim for 3000 tokens or less) so the response fits within the streaming connection.\n\n/workspace/cameras.json\n",
+      "stop": "end_turn",
+      "response": "{\n  \"match\": \"A3+B3\",\n  \"spine_mm\": {\n    \"1\": [[208, 28, 185], [18, 28, 185]],\n    \"4\": [[188, -10, 209], [-2, -10, 209]],\n    \"8\": [[126, -83, 250], [-64, -83, 250]],\n    \"10\": [[105, -80, 260], [-85, -80, 260]]\n  }\n}",
+      "report": {
+        "valid_format": true,
+        "correct_pair": false,
+        "correct_segments": 0,
+        "reward": 0
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "client": "Claude Code 2.1.341",
+      "effort_requested": "high",
+      "delivery_note": "In this direct visual trial, the six MP4s have been decoded to six PNGs in order A1, A2, A3, B1, B2, B3. Each PNG contains all ten unmarked frames at native resolution, in five rows of two frames. Read rows top to bottom, left before right within each row. Coordinates are local to each 448 x 360 frame. The camera file is reproduced below. No tools, file access or web search are available. Return the contents of answer.json alone, with your best estimates for all fields. This is a timed evaluation. The streaming connection repeatedly stops during long responses. Budget at most 3000 total tokens including reasoning, and make sure to return the full JSON within that budget.\n\n/workspace/cameras.json\n",
+      "stop": "end_turn",
+      "response": "{\"match\":\"A1+B2\",\"spine_mm\":{\"1\":[[187,-87,212],[4,-52,178]],\"4\":[[37,-102,372],[46,-83,180]],\"8\":[[-45,-30,372],[-47,-49,183]],\"10\":[[-40,-39,359],[-33,-50,170]]}}",
+      "report": {
+        "valid_format": true,
+        "correct_pair": false,
+        "correct_segments": 0,
+        "reward": 0
+      }
+    }
+  ]
+}

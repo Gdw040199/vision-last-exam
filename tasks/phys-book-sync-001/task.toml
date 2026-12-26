@@ -7,8 +7,8 @@ artifacts = [
 [task]
 name = "vle/phys-book-sync-001"
 version = "0.1.0"
-description = "Identify the synchronized pair among six calibrated video clips of a book rotating through edge-on views."
-keywords = ["vle", "phys", "multi-view", "synchronization", "epipolar-geometry", "rigid-motion"]
+description = "Synchronize two calibrated views of a rotating book and triangulate the moving spine in four frames."
+keywords = ["vle", "phys", "multi-view", "synchronization", "epipolar-geometry", "rigid-motion", "triangulation"]
 
 [metadata]
 benchmark = "Vision's Last Exam (VLE)"
@@ -24,7 +24,7 @@ video_resolution = "448x360"
 video_fps = 10
 video_duration_sec = 1.0
 video_count = 6
-reward_rule = "Binary exact match of the one pair with identical source frame indices."
+reward_rule = "Exact synchronized pair and both 3D spine endpoints at each of frames 1, 4, 8 and 10 within 25 mm inclusive, allowing a swap per frame."
 
 [agent]
 timeout_sec = 7200
