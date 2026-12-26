@@ -2,8 +2,16 @@
 """Strict evaluator for geo-shaketable-drift-001."""
 import argparse
 import json
-from fractions import Fraction
+import math
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+
+
+def unique_keys(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return obj
 
 
 def write_outputs(reward_path: Path, report_path: Path, reward: float, report: dict):
@@ -29,12 +37,15 @@ def main():
         write_outputs(Path(args.reward), Path(args.report), 0.0, {"reward": 0, "reason": "answer.json missing"})
         return
     try:
-        ans = json.loads(pred_path.read_text(encoding="utf-8"))
-    except Exception as exc:
+        ans = json.loads(
+            pred_path.read_text(encoding="utf-8"), parse_float=Decimal, object_pairs_hook=unique_keys
+        )
+    except (OSError, ValueError, InvalidOperation, RecursionError) as exc:
         write_outputs(Path(args.reward), Path(args.report), 0.0, {"reward": 0, "reason": f"invalid json: {exc}"})
         return
-    if not isinstance(ans, dict):
-        write_outputs(Path(args.reward), Path(args.report), 0.0, {"reward": 0, "reason": "answer must be JSON object"})
+    fields = {"ascending_frequency_order", "run_frequencies_hz", "resonance_runs"}
+    if not isinstance(ans, dict) or set(ans) != fields:
+        write_outputs(Path(args.reward), Path(args.report), 0.0, {"reward": 0, "reason": "expected exactly the three answer fields"})
         return
 
     ref_order = [int(x) for x in gt["ascending_frequency_order"]]
@@ -43,27 +54,34 @@ def main():
                 and all(type(x) is int for x in pred_order)
                 and pred_order == ref_order)
 
-    tol = float(gt.get("freq_tol_hz", 0.20))
+    tol = Decimal(str(gt.get("freq_tol_hz", 0.20)))
     freqs_pred = ans.get("run_frequencies_hz")
     freq_checks = {}
-    all_freqs_ok = isinstance(freqs_pred, dict)
+    all_freqs_ok = isinstance(freqs_pred, dict) and freqs_pred.keys() == gt["run_frequencies_hz"].keys()
     if isinstance(freqs_pred, dict):
         for rid, ref_hz in gt["run_frequencies_hz"].items():
             try:
-                val = float(freqs_pred[rid])
-                err = abs(val - float(ref_hz))
-                ok = abs(Fraction(str(val)) - Fraction(str(ref_hz))) <= Fraction(str(tol))
+                raw = freqs_pred[rid]
+                if type(raw) not in (int, Decimal) or not math.isfinite(float(raw)):
+                    raise ValueError("expected a finite frequency")
+                # Converting to float first can move a value onto the boundary.
+                ref = Decimal(str(ref_hz))
+                ok = ref - tol <= raw <= ref + tol
+                val = float(raw)
+                err = abs(val - ref_hz)
                 freq_checks[rid] = {"pred": val, "ref": ref_hz, "err_hz": round(err, 3), "ok": ok}
                 if not ok:
                     all_freqs_ok = False
-            except Exception:
+            except (KeyError, ValueError, OverflowError):
                 freq_checks[rid] = {"pred": None, "ref": ref_hz, "ok": False}
                 all_freqs_ok = False
 
     res_pred = ans.get("resonance_runs")
-    res_ok = isinstance(res_pred, dict) and all(
-        type(res_pred.get(k)) is int and res_pred[k] == v
-        for k, v in gt["resonance_runs"].items()
+    res_ok = (
+        isinstance(res_pred, dict)
+        and res_pred.keys() == gt["resonance_runs"].keys()
+        and all(type(res_pred[k]) is int and res_pred[k] == v
+                for k, v in gt["resonance_runs"].items())
     )
 
     reward = 1.0 if (order_ok and all_freqs_ok and res_ok) else 0.0
