@@ -6,6 +6,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from statistics import mean
 
 
 def score_abs_error_deg(abs_err: float) -> float:
@@ -98,7 +99,11 @@ def main() -> int:
                         "abs_error_deg": round(abs_err, 4),
                         "score": round(sc, 6),
                     }
-                report["mae_deg"] = round(sum(abs_errors) / len(abs_errors), 4)
+                # Finite errors can overflow when added. Preserve normal reporting
+                # and use an exact accumulator only when the sum overflows.
+                total = sum(abs_errors)
+                mae = total / len(abs_errors) if math.isfinite(total) else mean(abs_errors)
+                report["mae_deg"] = round(mae, 4)
                 report["reward"] = round(sum(scores) / len(scores), 6)
             else:
                 report["error"] = "; ".join(missing_or_invalid)

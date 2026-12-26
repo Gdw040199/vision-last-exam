@@ -24,7 +24,9 @@ class TestLimits(unittest.TestCase):
             def check(expected):
                 subprocess.run(["bash", TASK / "tests/test.sh"], env=env, check=True, stdout=subprocess.PIPE)
                 self.assertEqual((log / "reward.txt").read_text().strip(), str(expected))
-                self.assertEqual(json.loads((log / "report.json").read_text())["reward"], expected)
+                report = json.loads((log / "report.json").read_text(), parse_constant=self.fail)
+                self.assertEqual(report["reward"], expected)
+                return report
 
             check(0)
             subprocess.run(["bash", TASK / "solution/solve.sh"], env=env, check=True)
@@ -44,6 +46,13 @@ class TestLimits(unittest.TestCase):
 
             answer.write_text(template.replace('"probe"', "1" + "0" * 320))
             check(0)
+
+            # Every prediction is a finite JSON number, even though their sum
+            # exceeds the range of the floating-point diagnostic.
+            for value in (1e308, sys.float_info.max):
+                with self.subTest(all_timestamps=value):
+                    answer.write_text(json.dumps({FIELD: dict.fromkeys(values, value)}))
+                    self.assertEqual(check(0)["mae_deg"], value)
 
 
 if __name__ == "__main__":
