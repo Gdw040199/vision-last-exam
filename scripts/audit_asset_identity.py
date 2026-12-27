@@ -16,6 +16,7 @@ from audit_prompt_examples import MAX_BYTES, MAX_RECORDS, parse, reference
 
 TASK = re.compile(r"[a-z]+-[a-z0-9-]+-[0-9]{3}")
 PREFIX = "environment/assets/"
+MASKS = "tests/masks/"
 SOLUTION = "solution/solve.sh"
 GT = "tests/gt.json"
 
@@ -25,6 +26,7 @@ class Task:
     assets: dict[str, str] = field(default_factory=dict)
     inputs: dict[str, str] = field(default_factory=dict)
     unsupported: bool = False
+    masks: dict[str, str] = field(default_factory=dict)
 
 
 def git(repo, *args):
@@ -48,10 +50,12 @@ def inventory(repo, rev):
         _, name, rel = parts
         mode, kind, oid = meta.decode().split()
         task = tasks[name]
-        if rel not in (SOLUTION, GT) and not rel.startswith(PREFIX):
+        if rel not in (SOLUTION, GT) and not rel.startswith((PREFIX, MASKS)):
             continue
         if mode not in ("100644", "100755") or kind != "blob":
             task.unsupported = True
+        elif rel.startswith(MASKS):
+            task.masks[rel[len(MASKS):]] = oid
         elif rel.startswith(PREFIX):
             task.assets[rel[len(PREFIX):]] = oid
         else:
@@ -70,6 +74,22 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
 
+def record_projection(values, records):
+    """Require the same nonempty field set on every answer, matched by name and value."""
+    row = next(iter(values.values()))
+    if not isinstance(row, dict) or not row:
+        return None
+    keys = row.keys()
+    for idx, answer in values.items():
+        if not isinstance(answer, dict) or answer.keys() != keys:
+            return None
+        if not keys <= records[idx].keys():
+            return None
+        if any(canonical(answer[k]) != canonical(records[idx][k]) for k in keys):
+            return None
+    return tuple(sorted(keys))
+
+
 def matching_tables(values, gt):
     """Find a single GT map or record field that independently agrees with the static answer."""
     wanted = canonical(values)
@@ -79,6 +99,9 @@ def matching_tables(values, gt):
         if canonical(records) == wanted:
             yield name, None
         elif all(isinstance(row, dict) for row in records.values()):
+            projection = record_projection(values, records)
+            if projection:
+                yield name, projection
             for key in min(records.values(), key=len):
                 if all(key in row for row in records.values()):
                     if canonical({k: row[key] for k, row in records.items()}) == wanted:
@@ -94,7 +117,20 @@ def index_assets(assets):
     return index
 
 
-def binding(assets, values):
+def mask_bindings(masks, records):
+    """Only bind one explicitly named, unique tracked mask per sample."""
+    names = {k: row["mask_file"] for k, row in records.items()
+             if isinstance(row, dict) and "mask_file" in row}
+    if not masks and not names:
+        return {}
+    if (len(names) != len(records) or len(names) != len(masks)
+            or any(not isinstance(v, str) for v in names.values())
+            or set(names.values()) != masks.keys() or len(set(masks.values())) != len(masks)):
+        raise ValueError("incomplete or ambiguous mask references")
+    return {k: masks[name] for k, name in names.items()}
+
+
+def binding(assets, values, masks=None):
     """Return a content-keyed multiset and the unbound context. Reject ambiguous names."""
     index = index_assets(assets)
     used = set()
@@ -122,6 +158,8 @@ def binding(assets, values):
             raise ValueError("multiple IDs for one input")
         seen.add(group)
         label = lookup(value) if use_targets else canonical(value)
+        if masks:
+            group += (masks[key],)
         matches[group, label] += 1
     context = {name: oid for name, oid in assets.items() if name not in used}
     return (paired, use_targets), matches, context
@@ -137,11 +175,12 @@ def extract(repo, task):
         raise ValueError("no keyed series")
     if any(not key or key.strip() != key for key in table):
         raise ValueError("invalid id")
-    mode, links, context = binding(task.assets, table)
     sources = list(matching_tables(table, gt))
     if len(sources) != 1:
         raise ValueError("unconfirmed projection")
-    return (name, sources[0], mode), links, context
+    masks = mask_bindings(task.masks, gt[sources[0][0]])
+    mode, links, context = binding(task.assets, table, masks)
+    return (name, sources[0], mode, bool(masks)), links, context
 
 
 def compare(repo, old, new):
@@ -151,6 +190,8 @@ def compare(repo, old, new):
         return "unsupported-file"
     if Counter(old.assets.values()) != Counter(new.assets.values()):
         return "inventory-changed"
+    if Counter(old.masks.values()) != Counter(new.masks.values()):
+        return "mask-inventory-changed"
     if len(old.assets) < 2:
         return "insufficient-assets"
     if len(set(old.assets.values())) != len(old.assets):
@@ -169,7 +210,8 @@ def compare(repo, old, new):
         return "context-changed"
     if first[1] != second[1]:
         return "binding-changed"
-    return "consistent-reorder" if old.assets != new.assets else "consistent"
+    moved = old.assets != new.assets or old.masks != new.masks
+    return "consistent-reorder" if moved else "consistent"
 
 
 def main():

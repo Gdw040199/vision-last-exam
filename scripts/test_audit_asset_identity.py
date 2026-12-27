@@ -95,6 +95,41 @@ class BindingTests(unittest.TestCase):
         src = inputs(vals)
         self.check(task().assets, src, dict(src, gt=json.dumps({**gt, "labels": vals})), "unresolved-head")
 
+    def test_projection_requires_every_field_for_every_id(self):
+        rows = {"a": {"x": 1, "y": 2}, "b": {"x": 2, "y": 3}}
+        full = {k: dict(row, note="unused") for k, row in rows.items()}
+        self.assertEqual(list(audit.matching_tables(rows, {"r": full})), [("r", ("x", "y"))])
+        for row in ({"x": 2}, {"x": 2, "y": 3.0}, {"x": 2, "y": 4}, {}):
+            with self.subTest(row=row):
+                values = dict(rows, b=row)
+                self.assertEqual(list(audit.matching_tables(values, {"r": full})), [])
+
+    def test_mask_cannot_move_independently_of_image(self):
+        masks = {"x.png": "3", "y.png": "4"}
+        a, b = task(), task()
+        a.masks = masks
+        b.masks = {"x.png": "4", "y.png": "3"}
+        records = {"a": {"label": "same", "mask_file": "x.png"},
+                   "b": {"label": "same", "mask_file": "y.png"}}
+        src = inputs({"a": "same", "b": "same"})
+        src["gt"] = json.dumps({"items": records})
+        with patch.object(audit, "read_text", side_effect=lambda repo, oid: src[oid]):
+            self.assertEqual(audit.compare(None, a, b), "binding-changed")
+            b.assets = {"a.png": "2", "b.png": "1"}
+            self.assertEqual(audit.compare(None, a, b), "consistent-reorder")
+            b.masks["x.png"] = "new"
+            self.assertEqual(audit.compare(None, a, b), "mask-inventory-changed")
+
+    def test_mask_references_must_cover_both_sides(self):
+        masks = {"x": "1", "y": "2"}
+        for row in ({}, {"mask_file": None}, {"mask_file": []}, {"mask_file": "x"}, {"mask_file": "z"}):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                audit.mask_bindings(masks, {"a": {"mask_file": "x"}, "b": row})
+        records = {"a": {"mask_file": "x"}, "b": {"mask_file": "y"}}
+        for bad in ({}, {"x": "1", "y": "1"}, dict(masks, other="3")):
+            with self.assertRaises(ValueError):
+                audit.mask_bindings(bad, records)
+
     def test_no_unsupported_case_silently_passes(self):
         for a, b, state in (
             (None, task(), "one-sided"), (task(), None, "one-sided"),
