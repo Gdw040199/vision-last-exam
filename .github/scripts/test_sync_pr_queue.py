@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import tempfile
 import textwrap
+import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -394,6 +395,21 @@ class QueueWorkflowTests(unittest.TestCase):
         self.assertNotIn("@pending1", card)
         self.assertNotIn("@silent1", card)
         self.assertNotIn("Routing Notice", card)
+
+    def test_repository_config_routes_approved_pr_to_merge_maintainers(self):
+        # Handwritten fixtures cannot catch a misplaced TOML table boundary.
+        raw = (ROOT / ".github/reviewers.toml").read_text(encoding="utf-8")
+        cfg = tomllib.loads(raw)
+        self.assertNotIn("merge_maintainers", cfg.get("categories", {}))
+        maintainers = cfg.get("merge_maintainers", [])
+        self.assertTrue(maintainers)
+        approvals = [review(user=f"collaborator{i}") for i in range(cfg["required_approvals"])]
+        mutations = self.execute(
+            event="review_bridge", reviewers_toml=raw, runs=[ci()], reviews=approvals,
+        )
+        edits, _ = self.assert_state(mutations, "ready-to-merge")
+        for login in maintainers:
+            self.assertTrue(any("--add-assignee" in e and login in e for e in edits))
 
     def test_ready_to_merge_assigns_merge_maintainer_and_clears_on_push(self):
         toml_m = 'reviewers_per_pr = 2\nrequired_approvals = 2\ndefault = ["rev1", "rev2"]\nmerge_maintainers = ["YihDu"]\n'
