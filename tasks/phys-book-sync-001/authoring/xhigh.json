@@ -1,7 +1,7 @@
 {
   "task": "phys-book-sync-001",
   "tested_commit": "44cbf57e08d9d75d8b4f7d975568b3a0d40fa986",
-  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them.",
+  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them. The top-level tested_commit identifies the initial sessions. Use each trial’s tested_commit for its exact source revision. All runs share the recorded input and verifier hashes.",
   "inputs_sha256": {
     "instruction.md": "a5c7fbca7adeb8667e04f773df52bc10b9ded9bb2101760be78764be2c017c1f",
     "B1.mp4": "188c27e204b6f7dbb67f2768880a0b6c14e5290f2d916ea52ef819feca45a2f7",
@@ -28,7 +28,16 @@
         "correct_pair": true,
         "correct_segments": 4,
         "reward": 1
-      }
+      },
+      "run_id": "astra",
+      "tested_commit": "44cbf57e08d9d75d8b4f7d975568b3a0d40fa986",
+      "time_limit_seconds": 7200,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 0,
+      "shell_invocations": 14,
+      "sandbox_denials": 0
     },
     {
       "model": "claude-opus-5-6",
@@ -45,7 +54,30 @@
         "correct_pair": true,
         "correct_segments": 4,
         "reward": 1
-      }
+      },
+      "run_id": "opus",
+      "tested_commit": "44cbf57e08d9d75d8b4f7d975568b3a0d40fa986",
+      "time_limit_seconds": 7200,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 0,
+      "budget_limit_usd": 10,
+      "stop_event": "success",
+      "tool_calls": {
+        "run": 6,
+        "view": 15
+      },
+      "tool_errors": 0
     }
-  ]
+  ],
+  "verifier_sha256": {
+    "evaluate.py": "a074e1700ec04bc1a7c5b2589cd87079cce14327c4018b062dd865987be54d81",
+    "gt.json": "030426ecb072d415799ed7b6e7c9df9d1af74be7e7bef74d8316fc6c7eb8a17e",
+    "test.sh": "555ac35097a103dcf2432b49f976fe96e67d6ff2c375b0256401c00f904db7d5"
+  },
+  "delivery_instructions": {
+    "astra": "Use the current working directory as /workspace. Read instruction.md and complete its task with only the files supplied here and offline local computation. You can use the shell, python3 with the installed scientific packages, and the image viewer. No web search, external resources, other directories for data, other agents, prior sessions or references. Do not change the input files. Write the requested answer.json here. Deliver the best complete answer you can within the allowed time. Your final message should contain only the answer JSON.",
+    "opus": "You are participating in a single offline visual benchmark trial. Your isolated working directory is /workspace. The full instruction is below and in instruction.md. All of its input files are in the working directory. Use only those files and local computation, no outside information, other agents, internet or references. The tools mcp__lab__run (local bash commands, including python3 with a heredoc) and mcp__lab__view (open a relative image path) run in the isolated workspace. Use relative file names there. Temporary files can be created under tmp. Do not modify the inputs. Write your best complete answer to answer.json via mcp__lab__run and return the same JSON as your final message. Work incrementally with the tools since long uninterrupted responses can disconnect."
+  }
 }
