@@ -1,7 +1,7 @@
 {
   "task": "art-xrf-register-001",
   "tested_commit": "6f9476eae74b17563dc836f6e0739055f650227e",
-  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them.",
+  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them. The top-level tested_commit identifies the initial sessions. Use each trial’s tested_commit for its exact source revision. All runs share the recorded input and verifier hashes.",
   "inputs_sha256": {
     "instruction.md": "fb653f33238e865de6e5127268a06a22431e9e470cff63ee7a2ac4411aa1b8b3",
     "plate.png": "e9d6ec11f76fa81156d6919b736c957385c875e238510426fae2a6db144ae326"
@@ -25,7 +25,16 @@
           "tracks": 4
         },
         "reward": 1
-      }
+      },
+      "run_id": "astra",
+      "tested_commit": "6f9476eae74b17563dc836f6e0739055f650227e",
+      "time_limit_seconds": 7200,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 0,
+      "shell_invocations": 5,
+      "sandbox_denials": 0
     },
     {
       "model": "claude-opus-5-6",
@@ -45,7 +54,30 @@
           "tracks": 4
         },
         "reward": 1
-      }
+      },
+      "run_id": "opus",
+      "tested_commit": "6f9476eae74b17563dc836f6e0739055f650227e",
+      "time_limit_seconds": 7200,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 0,
+      "budget_limit_usd": 10,
+      "stop_event": "success",
+      "tool_calls": {
+        "run": 49,
+        "view": 9
+      },
+      "tool_errors": 0
     }
-  ]
+  ],
+  "verifier_sha256": {
+    "evaluate.py": "4d98401c1cd0103a92e5ab38399fcac643317d2204835f0eced349c193923769",
+    "gt.json": "5b2d0b41fe3e3a2f27ded32ae01db9497610361c1e894307388407ecc82a7d8b",
+    "test.sh": "c38c8af20f78ec8940b85c3fce49c9413c7730b497e53ff38555ed56975e38e4"
+  },
+  "delivery_instructions": {
+    "astra": "Use the current working directory as /workspace. Read instruction.md and complete its task with only the files supplied here and offline local computation. You can use the shell, python3 with the installed scientific packages, and the image viewer. No web search, external resources, other directories for data, other agents, prior sessions or references. Do not change the input files. Write the requested answer.json here. Deliver the best complete answer you can within the allowed time. Your final message should contain only the answer JSON.",
+    "opus": "You are participating in a single offline visual benchmark trial. Your isolated working directory is /workspace. The full instruction is below and in instruction.md. All of its input files are in the working directory. Use only those files and local computation, no outside information, other agents, internet or references. The tools mcp__lab__run (local bash commands, including python3 with a heredoc) and mcp__lab__view (open a relative image path) run in the isolated workspace. Use relative file names there. Temporary files can be created under tmp. Do not modify the inputs. Write your best complete answer to answer.json via mcp__lab__run and return the same JSON as your final message. Work incrementally with the tools since long uninterrupted responses can disconnect."
+  }
 }
