@@ -13,6 +13,23 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_decode_offsets(work, output, grader):
+    """Exercise page-edge detection under small shifts in decoded channels."""
+    spec = importlib.util.spec_from_file_location("oracle", ROOT / "solution/solve.py")
+    oracle = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(oracle)
+    decode = oracle.decode
+
+    for offset in (-2, -1, 1, 2):
+        def shifted(path, delta=offset):
+            frames = decode(path).astype("int16")
+            return (frames + delta).clip(0, 255).astype("uint8")
+
+        oracle.decode = shifted
+        output.write_text(json.dumps(oracle.solve(work)))
+        assert grader.evaluate(output)["reward"] == 1, offset
+
+
 def main(folder):
     work = folder / "workspace"
     log = folder / "log"
@@ -115,6 +132,8 @@ def main(folder):
     ]:
         output.write_bytes(data)
         check(0)
+
+    check_decode_offsets(work, output, grader)
 
     # Permute all clip indices cyclically, moving both members of the answer.
     for side in "AB":

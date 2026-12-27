@@ -96,8 +96,10 @@ def spine_ends(frame, background, second_view):
     # The other end meets the bright, short page edge. In A this is its
     # lower terminus. In B it is normally the left terminus. When a bright
     # cover region joins it, use the upper left corner of the component.
+    # At 210, decoder rounding can join the page to the cover in frame 10.
+    # Use the middle of the stable 211-215 range for these fixed clips.
     bright = (
-        (233 <= x) & (x <= 380) & (41 <= y) & (y <= 162) & (frame.min(axis=2) > 210)
+        (233 <= x) & (x <= 380) & (41 <= y) & (y <= 162) & (frame.min(axis=2) > 213)
     )
     _, labels, stats, _ = cv2.connectedComponentsWithStats(bright.astype(np.uint8))
     candidates = [
