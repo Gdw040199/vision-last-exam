@@ -52,10 +52,11 @@ def main() -> int:
             pred_data = None
             report["error"] = f"invalid JSON: {e}"
 
-        if isinstance(pred_data, dict) and "grid" in pred_data:
+        if isinstance(pred_data, dict) and set(pred_data) == {"grid"}:
             pred_grid = pred_data["grid"]
-            report["pred_grid"] = pred_grid
             if is_valid_grid(pred_grid):
+                # Never echo unvalidated cells into the UTF-8 JSON report.
+                report["pred_grid"] = pred_grid
                 report["valid_format"] = True
                 flat_pred = [v for row in pred_grid for v in row]
                 report["is_valid_permutation"] = (sorted(flat_pred) == list(range(16)))
@@ -74,7 +75,7 @@ def main() -> int:
                     "field 'grid' must be a 4x4 2D array of integers in [0, 15]"
                 )
         elif report["error"] is None:
-            report["error"] = "JSON must be an object containing a 'grid' 4x4 integer array"
+            report["error"] = "JSON must be an object with exactly one key: 'grid'"
 
     # VLE_BINARY_PASS_GATE
     report["continuous_score"] = report["reward"]
