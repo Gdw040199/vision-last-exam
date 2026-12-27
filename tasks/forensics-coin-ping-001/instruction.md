@@ -22,8 +22,8 @@ Write your final answer to `/workspace/answer.json` using the exact JSON schema 
 ```json
 {
   "coins": [
-    {"coin_id": 1, "verdict": "counterfeit"},
-    {"coin_id": 2, "verdict": "authentic"}
+    {"coin_id": 1, "verdict": "<authentic|counterfeit>"},
+    {"coin_id": 2, "verdict": "<authentic|counterfeit>"}
   ]
 }
 ```

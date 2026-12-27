@@ -25,8 +25,8 @@ Write your final answer to `/workspace/answer.json` using the exact JSON schema 
 ```json
 {
   "welds": [
-    {"weld_id": 1, "regime": "too_low_voltage"},
-    {"weld_id": 2, "regime": "too_high_voltage"}
+    {"weld_id": 1, "regime": "<too_high_voltage|optimal_voltage|too_low_voltage>"},
+    {"weld_id": 2, "regime": "<too_high_voltage|optimal_voltage|too_low_voltage>"}
   ]
 }
 ```

@@ -24,8 +24,8 @@ Write your final answer to `/workspace/answer.json` using the exact JSON schema 
 ```json
 {
   "clips": [
-    {"clip_id": 1, "condition": "hollow"},
-    {"clip_id": 2, "condition": "solid"}
+    {"clip_id": 1, "condition": "<solid|hollow>"},
+    {"clip_id": 2, "condition": "<solid|hollow>"}
   ]
 }
 ```
