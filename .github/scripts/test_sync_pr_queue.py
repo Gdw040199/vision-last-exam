@@ -64,6 +64,8 @@ if args[0] == "api":
             pr["head"] = dict(pr["head"], sha=fixture["advanced_head"])
         else:
             pr = fixture["pr"]
+        if marker.exists() and fixture.get("updated_labels") is not None:
+            pr = dict(pr, labels=[{"name": name} for name in fixture["updated_labels"]])
         marker.touch()
         print(json.dumps(pr))
     elif endpoint.endswith("/pulls/42/files?per_page=100"):
@@ -117,7 +119,7 @@ class QueueWorkflowTests(unittest.TestCase):
                 sha=HEAD, runs=(), reviews=(), comments=(), queue=(), initial_labels=("new-task",),
                 requested_reviewers=(), assignees=(), reject_reviewers=(), silent_drop_reviewers=(),
                 reviewers_toml='default = ["reviewer"]\n', registry_obj=None,
-                advanced_head=None, review_state="approved", pr_action="synchronize",
+                advanced_head=None, updated_labels=None, review_state="approved", pr_action="synchronize",
                 associated=(42,), ambiguous=False, other_fork=False, draft=False,
                 use_isolated_meta_dir=False, wf_path=".github/workflows/ci.yml"):
         workflow = (ROOT / ".github/workflows/pr-queue.yml").read_text()
@@ -150,7 +152,7 @@ class QueueWorkflowTests(unittest.TestCase):
                 "runs": list(runs), "reviews": list(reviews), "comments": list(comments),
                 "reject_reviewers": list(reject_reviewers),
                 "silent_drop_reviewers": list(silent_drop_reviewers),
-                "advanced_head": advanced_head,
+                "advanced_head": advanced_head, "updated_labels": updated_labels,
             }
             if ambiguous or other_fork:
                 extra = dict(fixture["pr"], number=43)
@@ -438,6 +440,42 @@ class QueueWorkflowTests(unittest.TestCase):
         _, card_fix = self.assert_state(m_fix, "waiting-on-reviewer", assigned=True)
         self.assertIn("| **Merge Target** | `main`", card_fix)
 
+
+    def test_hold_borderline_added_before_write_prevents_merge_routing(self):
+        m = self.execute(
+            runs=[ci()], reviews=[review()],
+            updated_labels=("new-task", "v0.2-borderline", "ready-to-merge"),
+            reviewers_toml='default = ["human"]\nmerge_maintainers = ["owner"]\n',
+        )
+        edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
+        self.assertFalse(any("--add-assignee" in e for e in edits))
+        self.assertTrue(any("--remove-label" in e and "ready-to-merge" in e for e in edits))
+        card = next(x["payload"]["body"] for x in m if (x["payload"] or {}).get("body"))
+        self.assertIn("| **Queue State** | `v0.2-borderline` |", card)
+
+    def test_hold_borderline_removed_before_write_resumes_merge_routing(self):
+        m = self.execute(
+            runs=[ci()], reviews=[review()], initial_labels=("new-task", "v0.2-borderline"),
+            updated_labels=("new-task",),
+            reviewers_toml='default = ["human"]\nmerge_maintainers = ["owner"]\n',
+        )
+        edits, _ = self.assert_state(m, "ready-to-merge")
+        self.assertTrue(any("--add-assignee" in e and "owner" in e for e in edits))
+
+    def test_hold_design_added_before_write_clears_queue_without_routing(self):
+        m = self.execute(
+            runs=[ci()], updated_labels=("new-task", "ready-to-merge", "design-todo"),
+            assignees=("owner",), reviewers_toml='default = ["human"]\nmerge_maintainers = ["owner"]\n',
+        )
+        self.assertFalse(any(x["args"][0] == "api" for x in m))
+        edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
+        self.assertTrue(any("--remove-label" in e and "ready-to-merge" in e for e in edits))
+        self.assertTrue(any("--remove-assignee" in e and "owner" in e for e in edits))
+        self.assertFalse(any("--add-label" in e for e in edits))
+
+    def test_hold_borderline_approval_does_not_hide_pending_ci(self):
+        m = self.execute(reviews=[review()], initial_labels=("new-task", "v0.2-borderline"))
+        self.assert_state(m, None)
 
     def test_v02_borderline_2_of_2_does_not_enter_ready_to_merge(self):
         toml_m = 'reviewers_per_pr = 2\nrequired_approvals = 2\nauto_assign_categories = ["task-fix", "new-task"]\ndefault = ["rev1", "rev2"]\nmerge_maintainers = ["YihDu"]\n'
