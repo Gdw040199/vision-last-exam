@@ -2,8 +2,8 @@
 """Daily 10:00 (UTC+8) VLE task PR review queue digest.
 
 Summarizes open PRs by queue stage (ready-to-merge, waiting-on-reviewer grouped
-by assigned reviewer, waiting-on-author, untriaged). Exits quietly when there
-are zero open PRs needing maintainer/reviewer attention.
+by assigned reviewer, waiting-on-author, design/selection holds, untriaged).
+Exits quietly when there are zero PRs needing maintainer/reviewer attention.
 
 Writes Markdown table to $GITHUB_STEP_SUMMARY and optionally posts to
 REVIEW_WEBHOOK_URL (supports Feishu/Lark, WeCom, Discord, and Slack webhooks).
@@ -72,6 +72,7 @@ def main() -> int:
     ready: list[dict] = []
     waiting_reviewer: list[dict] = []
     waiting_author: list[dict] = []
+    held: list[tuple[str, dict]] = []
     untriaged: list[dict] = []
 
     for pr in prs:  # type: ignore[union-attr]
@@ -89,7 +90,12 @@ def main() -> int:
             "reviewers": reviewers,
             "age": age_days(pr["updated_at"], now),
         }
-        if "ready-to-merge" in labels:
+        # Design holds suspend routing. A borderline PR can still need review or author action.
+        if "design-todo" in labels:
+            held.append(("design-todo", entry))
+        elif "v0.2-borderline" in labels and labels.isdisjoint({"waiting-on-reviewer", "waiting-on-author"}):
+            held.append(("v0.2-borderline", entry))
+        elif "ready-to-merge" in labels and "v0.2-borderline" not in labels:
             ready.append(entry)
         elif "waiting-on-reviewer" in labels:
             waiting_reviewer.append(entry)
@@ -98,17 +104,18 @@ def main() -> int:
         else:
             untriaged.append(entry)
 
-    actionable_count = len(ready) + len(waiting_reviewer) + len(untriaged)
+    actionable_count = len(ready) + len(waiting_reviewer) + len(untriaged) + len(held)
     if actionable_count == 0:
         print("No PRs currently awaiting maintainer or reviewer action; skipping digest.")
         return 0
 
     date_str = now.astimezone(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M UTC+8")
+    held_count = f" | **Held**: `{len(held)}`" if held else ""
     lines = [
         f"### VLE PR Review Queue Digest ({date_str})",
         "",
         f"- **Ready to Merge**: `{len(ready)}` | **Waiting on Reviewer**: `{len(waiting_reviewer)}` | "
-        f"**Untriaged**: `{len(untriaged)}` | **Waiting on Author**: `{len(waiting_author)}`",
+        f"**Untriaged**: `{len(untriaged)}` | **Waiting on Author**: `{len(waiting_author)}`{held_count}",
         "",
     ]
 
@@ -123,6 +130,12 @@ def main() -> int:
         lines.extend(["#### Ready to Merge", "| PR | Author | Idle |", "| :--- | :--- | ---: |"])
         for e in ready:
             lines.append(f"| [#{e['number']}]({e['url']}) {e['title']} | @{e['author']} | {e['age']:.1f}d |")
+        lines.append("")
+
+    if held:
+        lines.extend(["#### Held for Design or Selection", "| Label | PR | Author | Idle |", "| :--- | :--- | :--- | ---: |"])
+        for label, e in sorted(held, key=lambda item: item[1]["number"]):
+            lines.append(f"| `{label}` | [#{e['number']}]({e['url']}) {e['title']} | @{e['author']} | {e['age']:.1f}d |")
         lines.append("")
 
     if untriaged:
