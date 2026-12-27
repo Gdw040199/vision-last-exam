@@ -1,0 +1,55 @@
+{
+  "task": "art-interlace-trace-001",
+  "tested_commit": "137b702da0a5605dea608f51f3aab9b4aaa87c98",
+  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them.",
+  "inputs_sha256": {
+    "instruction.md": "bd0d94c62d28dee1d4e8b10d81b65810288b178ed9c50ae2518c8925665b1564",
+    "detail.png": "5e42049aba103b5af6604cb56211cecffff698133ca6701beb54883905c85e3a"
+  },
+  "trials": [
+    {
+      "model": "gpt-6.3-astra",
+      "client": "Codex CLI 0.179.0",
+      "effort_requested": "xhigh",
+      "session": "fresh",
+      "started_utc": "2026-12-27T03:55:02.664705+00:00",
+      "wall_seconds": 114.28,
+      "status": "completed",
+      "answer": "{\"partners\": [54, 44, 16, 48, 4, 32, 28, 36, 6, 34, 22, 24, 26, 20, 12, 42, 14, 18, 10, 70, 30, 38, 50, 66, 8, 68, 72, 52, 58, 60, 62, 56, 46, 64, 2, 40]}\n",
+      "answer_sha256": "3da85faf66a60c22febc98aa4e8d7dad133b990bfc7787815b39cfceb871a228",
+      "report": {
+        "valid_format": true,
+        "correct_pairs": 36,
+        "reward": 1
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "client": "Claude Code CLI 2.1.341",
+      "effort_requested": "xhigh",
+      "session": "fresh",
+      "started_utc": "2026-12-27T04:55:08.194746+00:00",
+      "wall_seconds": 2882.61,
+      "status": "budget_limit_no_answer",
+      "answer": null,
+      "report": null
+    },
+    {
+      "model": "claude-opus-5-6",
+      "client": "Claude Code CLI 2.1.341",
+      "effort_requested": "xhigh",
+      "session": "continuation",
+      "started_utc": "2026-12-27T05:57:36.819947+00:00",
+      "wall_seconds": 87.6,
+      "note": "New client session with access to earlier scratch files after a spending limit. This is not an independent attempt.",
+      "status": "completed",
+      "answer": "{\"partners\": [54, 44, 16, 48, 4, 32, 28, 36, 6, 34, 22, 24, 26, 20, 12, 42, 14, 18, 10, 70, 30, 38, 50, 66, 8, 68, 72, 52, 58, 60, 62, 56, 46, 64, 2, 40]}",
+      "answer_sha256": "1fa4ad8e043e08673f1c6ba86ed52618b029aa27d5640c5ac05c11f608695a2e",
+      "report": {
+        "valid_format": true,
+        "correct_pairs": 36,
+        "reward": 1
+      }
+    }
+  ]
+}
