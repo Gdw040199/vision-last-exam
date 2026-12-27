@@ -2,6 +2,14 @@
 import argparse, json
 from pathlib import Path
 
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gt", required=True)
@@ -23,16 +31,17 @@ def main():
         Path(args.report).write_text(json.dumps({"error": "missing answer.json", "reward": 0}, indent=2))
         return
     try:
-        pred = json.loads(pred_p.read_text(encoding="utf-8"))
+        pred = json.loads(pred_p.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+        if not isinstance(pred, dict) or set(pred) != {"damage_grades"}:
+            raise ValueError("expected only the 'damage_grades' field")
+        dmap = pred["damage_grades"]
+        if not isinstance(dmap, dict) or dmap.keys() != bldgs.keys():
+            raise ValueError("expected exactly the listed IDs")
+        if not all(isinstance(label, str) for label in dmap.values()):
+            raise ValueError("labels must be strings")
     except Exception as e:
         Path(args.reward).write_text("0\n")
-        Path(args.report).write_text(json.dumps({"error": f"invalid json: {e}", "reward": 0}, indent=2))
-        return
-
-    dmap = pred.get("damage_grades") if isinstance(pred, dict) else None
-    if not isinstance(dmap, dict):
-        Path(args.reward).write_text("0\n")
-        Path(args.report).write_text(json.dumps({"error": "missing 'damage_grades' dict", "reward": 0}, indent=2))
+        Path(args.report).write_text(json.dumps({"error": f"invalid answer: {e}", "reward": 0}, indent=2))
         return
 
     exact = 0
@@ -40,7 +49,7 @@ def main():
     details = {}
     for bid, info in bldgs.items():
         exp = info["grade"]
-        got = str(dmap.get(bid, "")).strip().lower().replace("_", "-")
+        got = dmap[bid].strip().lower().replace("_", "-")
         if got not in g2i:
             err = 99
         else:

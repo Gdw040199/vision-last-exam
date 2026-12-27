@@ -3,6 +3,14 @@
 import argparse, json
 from pathlib import Path
 
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gt", required=True)
@@ -17,17 +25,22 @@ def main():
         Path(args.report).write_text(json.dumps({"reward": 0, "error": "missing answer.json"}, indent=2) + "\n", encoding="utf-8")
         return
     try:
-        pred = json.loads(ans_p.read_text(encoding="utf-8"))
+        pred = json.loads(ans_p.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+        if not isinstance(pred, dict) or set(pred) != {"diagnoses"}:
+            raise ValueError("expected only the 'diagnoses' field")
         pd = pred["diagnoses"]
-        if not isinstance(pd, dict): raise ValueError("diagnoses must be dict")
+        if not isinstance(pd, dict) or pd.keys() != gt["diagnoses"].keys():
+            raise ValueError("expected exactly the listed IDs")
+        if not all(isinstance(label, str) for label in pd.values()):
+            raise ValueError("labels must be strings")
     except Exception as e:
         Path(args.reward).write_text("0\n", encoding="utf-8")
-        Path(args.report).write_text(json.dumps({"reward": 0, "error": f"parse error: {e}"}, indent=2) + "\n", encoding="utf-8")
+        Path(args.report).write_text(json.dumps({"reward": 0, "error": f"invalid answer: {e}"}, indent=2) + "\n", encoding="utf-8")
         return
 
     correct = 0; details = {}
     for cid, g in gt["diagnoses"].items():
-        pv = str(pd.get(cid, "")).strip().lower()
+        pv = pd[cid].strip().lower()
         if pv == g:
             correct += 1; details[cid] = f"OK ({g})"
         else:
