@@ -1,9 +1,21 @@
-You are given a synchronized audio-visual video at `/workspace/input.mp4` (`270×480`, `30 fps`, `22.4 s`, native `48,000 Hz` mono audio).
+You are given a synchronized audio-visual video at `/workspace/input.mp4` (`270×480`, nominally 30 fps, `22.4 s`, native `48,000 Hz` mono audio).
 
-The video contains **7 shuffled mid-pour excerpts** (`Clip 1` through `Clip 7`), each `2.40 s` long preceded by a `0.80 s` silent dark title card. Each clip is taken from an independent trial pouring room-temperature water at constant flow rate into one of three completely **opaque** vessels resting on the same kitchen countertop:
+The video contains **7 shuffled mid-pour excerpts** (`Clip 1` through `Clip 7`), each about 2.4 s long and preceded by a dark title card. Each clip is taken from an independent trial pouring room-temperature water at constant flow rate into one of three completely **opaque** vessels resting on the same kitchen countertop:
 - an opaque cylindrical ceramic mug (`height = 10.2 cm`, open top),
 - an opaque semi-conical paperboard cup (`height = 11.0 cm`, open top),
 - an opaque stainless-steel bottleneck water bottle (`total height = 24.0 cm`, body height `20.5 cm`, narrow neck).
+
+Count decoded frames from zero at the start of the file, including title cards in the count. The table lists only the footage between cards. Frame ranges include both endpoints. Video times are truncated to milliseconds and exclude the end time. Use the original stream timestamps for audio and video alignment. The video has two gaps in its nominal 30 fps cadence, just before clips 5 and 7. Count frames in presentation order without resampling.
+
+| Clip | Video frames | Video interval (s) |
+| --- | ---: | --- |
+| 1 | 24–95 | `[0.800, 3.200)` |
+| 2 | 120–191 | `[4.000, 6.400)` |
+| 3 | 216–287 | `[7.200, 9.600)` |
+| 4 | 312–383 | `[10.400, 12.800)` |
+| 5 | 408–478 | `[13.633, 16.000)` |
+| 6 | 503–574 | `[16.800, 19.200)` |
+| 7 | 599–669 | `[20.033, 22.400)` |
 
 Because every vessel is opaque, the liquid surface is completely invisible; every clip begins mid-pour and ends before the water reaches the rim.
 

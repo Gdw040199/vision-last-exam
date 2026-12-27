@@ -1,13 +1,17 @@
-The video `/workspace/input.mp4` (`640×540`, `30 fps`, `22.4 s`, with `48 kHz` loudness-normalized broadcast speech audio) consists of **8 consecutive studio portrait clips** (`Clip 1` through `Clip 8`) from public broadcasts and interviews of 4 public figures (2 clips per speaker). Each clip is preceded by a `0.6 s` silent title card followed by `2.2 s` of continuous speaking footage:
+The video `/workspace/input.mp4` (`640×540`, `30 fps`, about 22.4 s, with `48 kHz` loudness-normalized broadcast speech audio) consists of **8 consecutive studio portrait clips** (`Clip 1` through `Clip 8`) from public broadcasts and interviews of 4 public figures (2 clips per speaker).
 
-- `clip_1`: `0.60s – 2.80s`
-- `clip_2`: `3.40s – 5.60s`
-- `clip_3`: `6.20s – 8.40s`
-- `clip_4`: `9.00s – 11.20s`
-- `clip_5`: `11.80s – 14.00s`
-- `clip_6`: `14.60s – 16.80s`
-- `clip_7`: `17.40s – 19.60s`
-- `clip_8`: `20.20s – 22.40s`
+Count decoded frames from zero at the start of the file, including title cards in the count. The table lists only the footage between cards. Frame ranges include both endpoints. Video times are truncated to milliseconds and exclude the end time. Use the original stream timestamps for audio and video alignment.
+
+| Clip | Video frames | Video interval (s) |
+| --- | ---: | --- |
+| `clip_1` | 19–84 | `[0.633, 2.833)` |
+| `clip_2` | 103–168 | `[3.433, 5.633)` |
+| `clip_3` | 187–252 | `[6.233, 8.433)` |
+| `clip_4` | 271–336 | `[9.033, 11.233)` |
+| `clip_5` | 355–420 | `[11.833, 14.033)` |
+| `clip_6` | 439–504 | `[14.633, 16.833)` |
+| `clip_7` | 523–588 | `[17.433, 19.633)` |
+| `clip_8` | 607–672 | `[20.233, 22.433)` |
 
 - Some clips are **authentic** (`authentic`): genuine synchronous studio video and audio.
 - The remaining clips are **forged** (`forged`): the audio has been replaced with a different continuous speech segment spoken by the **exact same person** in the **exact same studio recording** (matching voice identity, room acoustics, loudness, and continuous speaking activity, with no repeated sentences across clips).

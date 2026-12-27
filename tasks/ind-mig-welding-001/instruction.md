@@ -5,18 +5,20 @@ Each clip operates in one of **three instrumented arc-voltage regimes**:
 - `"optimal_voltage"` (`~20.7–21.0 V`): recommended short-circuit transfer voltage — compact steady arc plasma with uniform, dense, rhythmic high-rate short-circuit crackling ("steady frying bacon" acoustic texture);
 - `"too_low_voltage"` (`~16.7 V`): excessively low voltage — wire stubbing into the puddle, violent sporadic popping/banging transients, and long bright radial spatter streaks ejecting across the frame.
 
-By jointly analyzing the arc plasma geometry/spatter ejections and the temporal regularity & acoustic transient spectrum of each weld, classify all **8 clips** into `"too_high_voltage"`, `"optimal_voltage"`, or `"too_low_voltage"`:
+By jointly analyzing the arc plasma geometry/spatter ejections and the temporal regularity & acoustic transient spectrum of each weld, classify all **8 clips** into `"too_high_voltage"`, `"optimal_voltage"`, or `"too_low_voltage"`.
 
-| Weld ID | Active Arc Window |
-|---|---|
-| Weld 1 | `0.85 s – 3.05 s` |
-| Weld 2 | `3.90 s – 6.10 s` |
-| Weld 3 | `6.95 s – 9.15 s` |
-| Weld 4 | `10.00 s – 12.20 s` |
-| Weld 5 | `13.05 s – 15.25 s` |
-| Weld 6 | `16.10 s – 18.30 s` |
-| Weld 7 | `19.15 s – 21.35 s` |
-| Weld 8 | `22.20 s – 24.40 s` |
+Count decoded frames from zero at the start of the file, including title cards in the count. The table lists only the footage between cards. Frame ranges include both endpoints. Video times are truncated to milliseconds and exclude the end time. Use the original stream timestamps for audio and video alignment.
+
+| Weld | Video frames | Video interval (s) |
+| --- | ---: | --- |
+| 1 | 26–91 | `[0.866, 3.066)` |
+| 2 | 117–182 | `[3.900, 6.100)` |
+| 3 | 208–273 | `[6.933, 9.133)` |
+| 4 | 299–364 | `[9.966, 12.166)` |
+| 5 | 390–455 | `[13.000, 15.200)` |
+| 6 | 481–546 | `[16.033, 18.233)` |
+| 7 | 572–637 | `[19.066, 21.266)` |
+| 8 | 663–728 | `[22.100, 24.300)` |
 
 Write your final answer to `/workspace/answer.json` using the exact JSON schema below:
 
