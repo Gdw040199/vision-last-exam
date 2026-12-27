@@ -1,0 +1,60 @@
+{
+  "prompt_sha256": "b3c90c65123d9b6cc38c79eeba2301064c407ba4d00751bf8fea152dd2a8f9c5",
+  "previous_prompt_sha256": "047682619e959f972ab345f197884cebd57fe0af0b25cfd1d8bfc7f0786e0357",
+  "png_sha256": "f17020903b9f044acfba72dbbbe313997a84e41a51448d96b5e8f8ca7f04b56c",
+  "protocol": "Each xhigh trial used a fresh directory with only instruction.md and plates.png. Both clients had local computation and image inspection with network access disabled for the tools. Inference was remote. The solver received no references, prior scratch files or external search. Scores below replay final files only. Wall time includes client and tool latency. Original and shortened prompts were tried at different times.",
+  "runs": [
+    {
+      "prompt": "previous",
+      "model": "gpt-6.3-astra",
+      "effort_requested": "xhigh",
+      "wall_seconds": 66.08,
+      "status": "completed",
+      "response": "{\"start_hz\": 163, \"step_hz\": 11, \"never_opened\": 4, \"centers_mm\": [100, 130, 180, 240], \"diameters_mm\": [3.0, 3.5, 3.5, 2.5]}\n",
+      "report": {
+        "valid_format": true,
+        "reward": 1
+      },
+      "answer_sha256": "f5d1b1ffff0fa32e706bed4b7cd273ac38253f1887e68286fab4431be7580874"
+    },
+    {
+      "prompt": "short",
+      "model": "gpt-6.3-astra",
+      "effort_requested": "xhigh",
+      "wall_seconds": 86.14,
+      "status": "completed",
+      "response": "{\"start_hz\":163,\"step_hz\":11,\"never_opened\":4,\"centers_mm\":[100,130,180,240],\"diameters_mm\":[3,3.5,3.5,2.5]}\n",
+      "report": {
+        "valid_format": true,
+        "reward": 1
+      },
+      "answer_sha256": "ef4d99626e323ff52af1ec4093a2ba32d47fbffb7bcd263eb16a8db0761f3342"
+    },
+    {
+      "prompt": "previous",
+      "model": "claude-opus-5-6",
+      "effort_requested": "xhigh",
+      "wall_seconds": 164.54,
+      "status": "completed",
+      "response": "{\"start_hz\":163,\"step_hz\":11,\"centers_mm\":[100,130,180,240],\"diameters_mm\":[3.0,3.5,3.5,2.5],\"never_opened\":4}\n",
+      "report": {
+        "valid_format": true,
+        "reward": 1
+      },
+      "answer_sha256": "c76fdc8dd5075acea25d918c8e1cda884ca6b8f9666fd20cf978794ab360a2e5"
+    },
+    {
+      "prompt": "short",
+      "model": "claude-opus-5-6",
+      "effort_requested": "xhigh",
+      "wall_seconds": 221.06,
+      "status": "completed",
+      "response": "{\"start_hz\": 163, \"step_hz\": 11, \"centers_mm\": [100, 130, 180, 240], \"diameters_mm\": [3, 3.5, 3.5, 2.5], \"never_opened\": 4}",
+      "report": {
+        "valid_format": true,
+        "reward": 1
+      },
+      "answer_sha256": "485eacca663b936cb2adc9283457ec9d7a841ae719f90a3e893fddc5aab5e610"
+    }
+  ]
+}

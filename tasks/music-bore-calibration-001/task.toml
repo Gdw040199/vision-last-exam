@@ -1,0 +1,40 @@
+schema_version = "1.4"
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/music-bore-calibration-001"
+version = "0.1.0"
+description = "Recover a missing sweep scale and a woodwind drilling plan from two measured impedance spectra."
+keywords = ["vle", "woodwinds", "inverse-problems"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D09 Music & Acoustics"
+capability = "III. Super-Decoding"
+modality = "multi_image"
+source_platform = "OpenWind acoustic measurements"
+source_id = "10.1051/aacus/2021038, reference cylinder and four-hole tube, measurement 1"
+source_license = "GPL-3.0-only"
+reward_rule = "Exact frequency origin, frequency step, omitted vent, station centers and diameters."
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 1
+image_resolution = "1960x2430"
+
+[agent]
+timeout_sec = 3600
+
+[environment]
+build_timeout_sec = 900
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"

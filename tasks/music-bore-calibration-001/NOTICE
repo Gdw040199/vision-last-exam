@@ -1,0 +1,14 @@
+Acoustic measurements and mechanical geometry from OpenWind.
+A. Ernoult, J. Chabassier, S. Rodriguez and A. Humeau,
+Full waveform inversion for bore reconstruction of woodwind-like instruments,
+Acta Acustica 5 (2021) 47. https://doi.org/10.1051/aacus/2021038
+https://gitlab.inria.fr/openwind/openwind
+https://github.com/thecowgoesmoo/openwind/tree/9bce1b464b80540a4b2bf1c1836199fe3139d338/examples/Ernoult-Chabassier-Rodriguez_Humeau_2021
+
+The source authors make the data available under GPLv3. See authoring/COPYING.
+This task's derived plate and accompanying code use GPLv3. The original
+data contributors retain their rights. The reference and specimen traces
+were sampled, normalized to dB, rounded, combined by a pointwise maximum
+for the specimen, and redrawn with a sample-index axis. No music or
+performance recordings are used. See authoring/ for source readings and
+the plotting script. The files in authoring/source retain only the 345 sampled rows per sweep, with whitespace normalized.
