@@ -56,7 +56,11 @@ def main() -> int:
             pred_data = None
             report["error"] = f"invalid JSON: {e}"
 
-        if isinstance(pred_data, dict) and isinstance(pred_data.get("rounds"), list):
+        if (
+            isinstance(pred_data, dict)
+            and set(pred_data) == {"rounds"}
+            and isinstance(pred_data["rounds"], list)
+        ):
             raw_rounds = pred_data["rounds"]
             if len(raw_rounds) != len(gt_rounds):
                 report["error"] = f"expected {len(gt_rounds)} rounds, got {len(raw_rounds)}"
@@ -64,11 +68,11 @@ def main() -> int:
                 parsed = []
                 bad = []
                 for idx, item in enumerate(raw_rounds, start=1):
-                    if not isinstance(item, dict):
-                        bad.append(f"round {idx} is not an object")
+                    if not isinstance(item, dict) or set(item) != {"left", "right"}:
+                        bad.append(f"round {idx} must contain exactly left and right")
                         continue
-                    lv = parse_count(item.get("left"))
-                    rv = parse_count(item.get("right"))
+                    lv = parse_count(item["left"])
+                    rv = parse_count(item["right"])
                     if lv is None or rv is None:
                         bad.append(f"round {idx} invalid counts: {item!r}")
                     else:
@@ -114,7 +118,7 @@ def main() -> int:
                 else:
                     report["error"] = "; ".join(bad)
         elif report["error"] is None:
-            report["error"] = "JSON must be an object containing a 'rounds' list"
+            report["error"] = "expected only 'rounds' with a list"
 
     # VLE_BINARY_PASS_GATE
     report["continuous_score"] = report["reward"]

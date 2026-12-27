@@ -55,7 +55,11 @@ def main() -> int:
             pred_data = None
             report["error"] = f"invalid JSON: {e}"
 
-        if isinstance(pred_data, dict) and isinstance(pred_data.get("outcomes"), list):
+        if (
+            isinstance(pred_data, dict)
+            and set(pred_data) == {"outcomes"}
+            and isinstance(pred_data["outcomes"], list)
+        ):
             pred_outcomes = [normalize_label(x) for x in pred_data["outcomes"]]
             report["pred_outcomes"] = pred_outcomes
             if len(pred_outcomes) == len(gt_outcomes) and all(x in VALID_OUTCOMES for x in pred_outcomes):
@@ -96,8 +100,8 @@ def main() -> int:
     args.reward.parent.mkdir(parents=True, exist_ok=True)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.reward.write_text(f"{report['reward']}\n", encoding="utf-8")
-    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False))
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report))
     return 0
 
 

@@ -74,7 +74,7 @@ def main() -> int:
             pred_data = None
             report["error"] = f"invalid JSON: {e}"
 
-        if isinstance(pred_data, dict) and "grid" in pred_data:
+        if isinstance(pred_data, dict) and set(pred_data) == {"grid"}:
             pred_grid = normalize_grid(pred_data["grid"])
             report["pred_grid"] = pred_grid
             if pred_grid is not None:
@@ -99,7 +99,7 @@ def main() -> int:
                     "field 'grid' must be a 3x3 2D array of valid color codes in {W, Y, R, O, G, B}"
                 )
         elif report["error"] is None:
-            report["error"] = "JSON must be an object containing a 'grid' 3x3 array of color codes"
+            report["error"] = "expected only 'grid' with a 3x3 array of color codes"
 
     # VLE_BINARY_PASS_GATE
     report["passed"] = bool(report.get("valid_format") and report.get("exact_match"))
