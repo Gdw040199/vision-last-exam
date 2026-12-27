@@ -16,10 +16,9 @@ COLOR_MAP = {
 
 
 def unique_keys(pairs):
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("duplicate JSON key")
-    return obj
+    if len({key.strip() for key, _ in pairs}) != len(pairs):
+        raise ValueError("duplicate JSON key after trimming whitespace")
+    return dict(pairs)
 
 
 def normalize_grid(grid):

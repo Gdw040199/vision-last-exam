@@ -9,13 +9,6 @@ from pathlib import Path
 SHOT_KEYS = [str(i) for i in range(1, 9)]
 
 
-def unique_keys(pairs):
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("duplicate JSON key")
-    return obj
-
-
 def parse_point(raw) -> tuple[float, float] | None:
     if not isinstance(raw, (list, tuple)) or len(raw) != 2:
         return None
@@ -66,11 +59,11 @@ def main() -> int:
 
     if not args.pred.exists():
         report["error"] = f"prediction file not found: {args.pred}"
+    elif key_error := prediction_key_error(args.pred):
+        report["error"] = key_error
     else:
         try:
-            pred_data = json.loads(
-                args.pred.read_text(encoding="utf-8"), object_pairs_hook=unique_keys
-            )
+            pred_data = json.loads(args.pred.read_text(encoding="utf-8"))
         except Exception as e:
             pred_data = None
             report["error"] = f"invalid JSON: {e}"
@@ -120,6 +113,29 @@ def main() -> int:
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False))
     return 0
+
+
+def unique_keys(pairs):
+    if len({key.strip() for key, _ in pairs}) != len(pairs):
+        raise ValueError("duplicate JSON key after trimming whitespace")
+    return dict(pairs)
+
+
+def prediction_key_error(path: Path) -> str | None:
+    # Check structure separately from coordinate decoding. Leave number tokens
+    # as strings here so this pass cannot change precision or numeric limits.
+    try:
+        obj = json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=unique_keys,
+            parse_int=str,
+            parse_float=str,
+        )
+    except (OSError, ValueError, RecursionError) as exc:
+        return f"invalid JSON: {exc}"
+    if not isinstance(obj, dict) or set(obj) != {"shots"}:
+        return "expected exactly one 'shots' field"
+    return None
 
 
 if __name__ == "__main__":
