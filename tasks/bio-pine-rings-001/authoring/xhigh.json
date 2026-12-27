@@ -1,7 +1,7 @@
 {
   "task": "bio-pine-rings-001",
   "tested_commit": "5985809ce94a8d6f60b94e2eb26b26194d101ae2",
-  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them.",
+  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them. The top-level tested_commit identifies the initial sessions. Use each trial’s tested_commit for its exact source revision. All runs share the recorded input and verifier hashes.",
   "inputs_sha256": {
     "instruction.md": "d34e3455c70fde9440517b58a0a7fa4bbb2f9fb0cc346213399daadf18be8c2c",
     "probes.json": "70af3c558f1803edbe204f0fed353702e95f9d9464b64b006135a40ecb564a1b",
@@ -24,7 +24,16 @@
         "correct_order": true,
         "correct_radii": 4,
         "reward": 1
-      }
+      },
+      "run_id": "astra",
+      "tested_commit": "5985809ce94a8d6f60b94e2eb26b26194d101ae2",
+      "time_limit_seconds": 7200,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 0,
+      "shell_invocations": 26,
+      "sandbox_denials": 2
     },
     {
       "model": "claude-opus-5-6",
@@ -35,7 +44,21 @@
       "wall_seconds": 3930.66,
       "status": "budget_limit_no_answer",
       "answer": null,
-      "report": null
+      "report": null,
+      "run_id": "opus",
+      "tested_commit": "5985809ce94a8d6f60b94e2eb26b26194d101ae2",
+      "time_limit_seconds": 7200,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 1,
+      "budget_limit_usd": 10,
+      "stop_event": "error_max_budget_usd",
+      "tool_calls": {
+        "run": 73,
+        "view": 76
+      },
+      "tool_errors": 0
     },
     {
       "model": "claude-opus-5-6",
@@ -47,7 +70,58 @@
       "note": "New client session with access to earlier scratch files after a spending limit. This is not an independent attempt.",
       "status": "budget_limit_no_answer",
       "answer": null,
-      "report": null
+      "report": null,
+      "run_id": "opus-follow-up",
+      "tested_commit": "5985809ce94a8d6f60b94e2eb26b26194d101ae2",
+      "time_limit_seconds": 3269,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 1,
+      "budget_limit_usd": 4.5,
+      "stop_event": "error_max_budget_usd",
+      "tool_calls": {
+        "run": 34,
+        "view": 37
+      },
+      "tool_errors": 0,
+      "prior_file_count": 177
+    },
+    {
+      "model": "claude-opus-5-6",
+      "client": "Claude Code CLI 2.1.341",
+      "effort_requested": "xhigh",
+      "session": "fresh",
+      "started_utc": "2026-12-27T13:37:18.423016+00:00",
+      "wall_seconds": 7200.1,
+      "status": "timeout",
+      "answer": null,
+      "report": null,
+      "note": "Fresh run with no files from previous attempts. The original task timeout applied. The runner stopped the process at the time limit. No submitted answer, so the trial is unscored.",
+      "run_id": "opus-full",
+      "tested_commit": "446bda73f8dbdb67cb22b7edb7897c1a1c14d949",
+      "time_limit_seconds": 7200,
+      "web_search": 0,
+      "tool_network": false,
+      "inputs_intact": true,
+      "exit_code": 143,
+      "budget_limit_usd": 25,
+      "stop_event": "timeout",
+      "tool_calls": {
+        "run": 102,
+        "view": 90
+      },
+      "tool_errors": 0
     }
-  ]
+  ],
+  "verifier_sha256": {
+    "evaluate.py": "3481c5a1b0bf108fc5fad1828e9a8f8ede506cd325a9bc70cec8be85c6a59ad4",
+    "gt.json": "d84a68a3fffd4f5df6ff056146cc6850bfdb87fd168db771c1785cac42b9cce6",
+    "test.sh": "c38c8af20f78ec8940b85c3fce49c9413c7730b497e53ff38555ed56975e38e4"
+  },
+  "delivery_instructions": {
+    "astra": "Use the current working directory as /workspace. Read instruction.md and complete its task with only the files supplied here and offline local computation. You can use the shell, python3 with the installed scientific packages, and the image viewer. No web search, external resources, other directories for data, other agents, prior sessions or references. Do not change the input files. Write the requested answer.json here. Deliver the best complete answer you can within the allowed time. Your final message should contain only the answer JSON.",
+    "opus": "You are participating in a single offline visual benchmark trial. Your isolated working directory is /workspace. The full instruction is below and in instruction.md. All of its input files are in the working directory. Use only those files and local computation, no outside information, other agents, internet or references. The tools mcp__lab__run (local bash commands, including python3 with a heredoc) and mcp__lab__view (open a relative image path) run in the isolated workspace. Use relative file names there. Temporary files can be created under tmp. Do not modify the inputs. Write your best complete answer to answer.json via mcp__lab__run and return the same JSON as your final message. Work incrementally with the tools since long uninterrupted responses can disconnect.",
+    "opus-continuation": "This is a continuation of an offline visual benchmark. A prior isolated Claude Opus 5.6 xhigh process reached its spending limit before writing an answer. Its own work files are still in tmp/. No other model or author has provided help or evaluated an answer. You can inspect those files and build on them. Write a complete answer.json as early as practical and improve it if necessary. The remaining spending limit for this continuation is USD 4.50. Your isolated working directory is /workspace. The full instruction is below and in instruction.md. All of its input files are in the working directory. Use only those files and local computation, no outside information, other agents, internet or references. The tools mcp__lab__run (local bash commands, including python3 with a heredoc) and mcp__lab__view (open a relative image path) run in the isolated workspace. Use relative file names there. Temporary files can be created under tmp. Do not modify the inputs. Write your best complete answer to answer.json via mcp__lab__run and return the same JSON as your final message. Work incrementally with the tools since long uninterrupted responses can disconnect."
+  }
 }
