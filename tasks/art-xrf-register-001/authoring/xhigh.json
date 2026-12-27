@@ -1,0 +1,51 @@
+{
+  "task": "art-xrf-register-001",
+  "tested_commit": "6f9476eae74b17563dc836f6e0739055f650227e",
+  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them.",
+  "inputs_sha256": {
+    "instruction.md": "fb653f33238e865de6e5127268a06a22431e9e470cff63ee7a2ac4411aa1b8b3",
+    "plate.png": "e9d6ec11f76fa81156d6919b736c957385c875e238510426fae2a6db144ae326"
+  },
+  "trials": [
+    {
+      "model": "gpt-6.3-astra",
+      "client": "Codex CLI 0.179.0",
+      "effort_requested": "xhigh",
+      "session": "fresh",
+      "started_utc": "2026-12-27T03:55:30.848303+00:00",
+      "wall_seconds": 71.38,
+      "status": "completed",
+      "answer": "{\"elements\":{\"A\":\"Pb\",\"B\":\"Fe\",\"C\":\"Cu\"},\"align\":{\"B\":\"N3\",\"C\":\"H1\"},\"tracks\":{\"T1\":[11,10,11,7],\"T2\":[9,0,6,3],\"T3\":[8,14,5,11],\"T4\":[9,6,12,6]}}\n",
+      "answer_sha256": "34dd64923ccf5b894d48642e5c63d4f4d5c2246a212a71467d5b72ac3e3d3c78",
+      "report": {
+        "valid_format": true,
+        "correct": {
+          "elements": 3,
+          "align": 2,
+          "tracks": 4
+        },
+        "reward": 1
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "client": "Claude Code CLI 2.1.341",
+      "effort_requested": "xhigh",
+      "session": "fresh",
+      "started_utc": "2026-12-27T04:55:08.243814+00:00",
+      "wall_seconds": 1889.69,
+      "status": "completed",
+      "answer": "{\"elements\": {\"A\": \"Pb\", \"B\": \"Fe\", \"C\": \"Cu\"}, \"align\": {\"B\": \"N3\", \"C\": \"H1\"}, \"tracks\": {\"T1\": [11, 10, 11, 7], \"T2\": [9, 0, 6, 3], \"T3\": [8, 14, 5, 11], \"T4\": [9, 6, 12, 6]}}",
+      "answer_sha256": "66bd96bb87e3162ccd17520cf9297812ec45a8fd299324e812042bf62f8aedcc",
+      "report": {
+        "valid_format": true,
+        "correct": {
+          "elements": 3,
+          "align": 2,
+          "tracks": 4
+        },
+        "reward": 1
+      }
+    }
+  ]
+}
