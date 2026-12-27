@@ -1,0 +1,53 @@
+{
+  "task": "bio-pine-rings-001",
+  "tested_commit": "5985809ce94a8d6f60b94e2eb26b26194d101ae2",
+  "protocol": "Local tool-assisted development runs, separate from the earlier direct visual trials. Each fresh workspace contained only the instruction and public assets. Local computation and image inspection were available. Web search, tool network access and access to the verifier were disabled. Inference used the respective hosted models. Only completed answer files are scored. Run python3 authoring/replay_xhigh.py from the task directory to verify and replay them.",
+  "inputs_sha256": {
+    "instruction.md": "d34e3455c70fde9440517b58a0a7fa4bbb2f9fb0cc346213399daadf18be8c2c",
+    "probes.json": "70af3c558f1803edbe204f0fed353702e95f9d9464b64b006135a40ecb564a1b",
+    "scan.png": "081d81333daedae4219f8d05c8ff0bd760841c3769217dfb98a0a087551b2c68"
+  },
+  "trials": [
+    {
+      "model": "gpt-6.3-astra",
+      "client": "Codex CLI 0.179.0",
+      "effort_requested": "xhigh",
+      "session": "fresh",
+      "started_utc": "2026-12-27T03:54:05.918563+00:00",
+      "wall_seconds": 410.99,
+      "note": "Two shell commands were denied by the sandbox. The model completed the task in the same session.",
+      "status": "completed",
+      "answer": "{\"order\":\"CDBA\",\"radii\":{\"A\":571,\"B\":668,\"C\":302,\"D\":438}}",
+      "answer_sha256": "163b86fe2ec25196c10c1c7eca0bd71ba813aa98a741b66791782453cfab7faf",
+      "report": {
+        "valid_format": true,
+        "correct_order": true,
+        "correct_radii": 4,
+        "reward": 1
+      }
+    },
+    {
+      "model": "claude-opus-5-6",
+      "client": "Claude Code CLI 2.1.341",
+      "effort_requested": "xhigh",
+      "session": "fresh",
+      "started_utc": "2026-12-27T04:51:11.564730+00:00",
+      "wall_seconds": 3930.66,
+      "status": "budget_limit_no_answer",
+      "answer": null,
+      "report": null
+    },
+    {
+      "model": "claude-opus-5-6",
+      "client": "Claude Code CLI 2.1.341",
+      "effort_requested": "xhigh",
+      "session": "continuation",
+      "started_utc": "2026-12-27T05:57:36.818346+00:00",
+      "wall_seconds": 1492.11,
+      "note": "New client session with access to earlier scratch files after a spending limit. This is not an independent attempt.",
+      "status": "budget_limit_no_answer",
+      "answer": null,
+      "report": null
+    }
+  ]
+}
