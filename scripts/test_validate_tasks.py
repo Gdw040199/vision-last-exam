@@ -106,6 +106,20 @@ class ValidateTasksTests(unittest.TestCase):
             self.assertEqual(errs, [])
             self.assertEqual(warns, [])
 
+    def test_multi_image_requires_audio_removed_even_without_media_probe(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            task = populate_valid_task(Path(td))
+            config = task / "task.toml"
+            config.write_text(config.read_text(encoding="utf-8").replace(
+                "audio_removed = true", "audio_removed = false"
+            ), encoding="utf-8")
+            for check_media in (False, True):
+                with self.subTest(check_media=check_media):
+                    errors, _ = vt.validate_task(
+                        task, frozen_tasks={}, source_idx={}, bigram_idx={}, check_media=check_media
+                    )
+                    self.assertIn("modality='multi_image' requires audio_removed = true", errors)
+
     def test_catches_structural_code_and_leak_violations(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             t = populate_valid_task(Path(td))

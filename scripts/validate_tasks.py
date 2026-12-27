@@ -719,8 +719,8 @@ def validate_task(
     audio_removed = meta.get("audio_removed")
     if not isinstance(audio_removed, bool):
         errors.append("[metadata].audio_removed must be a boolean")
-    elif modality == "silent_video" and audio_removed is not True:
-        errors.append("modality='silent_video' requires audio_removed = true")
+    elif modality in ("silent_video", "multi_image") and audio_removed is not True:
+        errors.append(f"modality={modality!r} requires audio_removed = true")
     elif modality == "audio_visual" and audio_removed is not False:
         errors.append("modality='audio_visual' requires audio_removed = false")
 
