@@ -1,51 +1,43 @@
-# Checking the woodcut traversal
+# Six passages through a woodcut
 
-The source is [The Sixth Knot, Met 18.13.4](https://www.metmuseum.org/art/collection/search/388375). The single input is the lower-right ornament. The box in DP816466.jpg is x = 2150 through 2589 and y = 2800 through 3239 inclusive, in native pixels. The crop excludes the other three corners and the main roundel. See [NOTICE](../NOTICE) for the original file and rights.
+## Reproduction
 
-## Visual reconstruction
+Run `python3 -B authoring/check.py` from the task directory with the packages pinned in the Dockerfile. This recomputes both geometric crossing codes, compares the pixel solver with seven ablations, checks trial hashes and grades the submitted files with both the frozen trial grader and the repository verifier. Only the two files in `environment/assets` are available to the solver at run time.
 
-The requested code records the two visit numbers of each crossing, in the style of unsigned Dowker notation. It describes this particular drawing. Even a small loop that could be removed without changing the knot type contributes a crossing.
+## Source and construction
 
-[tracing.json](tracing.json) is a visual transcription made from an enlarged scan during development. Each entry in `crossings` is an approximate [x, y] center in the supplied crop. The 72 entries in `walk` are one-based indices into that table. No points or path indices are included in the task input.
+[The Sixth Knot](https://www.metmuseum.org/art/collection/search/388375) is a woodcut. The task PNG preserves the decoded RGB pixels in the box (2015, 1470, 2750, 2060) of DP816466.jpg. The right and bottom limits are exclusive. The JPEG SHA-256 is `3eeb99d14a90fb7865c0e0da430aafeeabe05445f272795680a1101491ffb419`.
 
-From the seed the first gap goes under the steep strand at about (131, 191). Continue right across the next strand near (174, 189). On the return to that first crossing, the cord comes up from the small bend at the left. These encounters with the first crossing have visit numbers 1 and 54. Inspect the bottom-right cluster especially carefully. The three little turns there account for the consecutive pairs 21–22, 23–24 and 25–26. The upper-left cluster gives three more at visits 57 through 62.
+A clearer [impression of the same block](https://www.metmuseum.org/art/collection/search/388790) provided a check on which ink edges continue through gaps. Its box in DP816473.jpg is (2030, 1580, 2810, 2220), with JPEG SHA-256 `addd766004424b174240cf7e72a583da64a77d324baeb4d84580d5303811876f`. See [NOTICE](../NOTICE). Neither source bears official crossing labels.
 
-## Independent pixel reconstruction
+[traces.json](traces.json) contains authoring polylines in A–F order. The alternate curves follow the magnified second impression. The registered curves transfer these lines to the task scan by affine alignment and optical flow. The two traces share the same annotation. They test registration stability. The independent check on the submitted image uses ridge geometry in [solve.py](../solution/solve.py), without either trace or the second image. The reference was frozen before the blind trials.
 
-The oracle reads only detail.png. It extracts the longest skeleton path of each cleaned light arc. A prospective continuation must join two facing ends through a transverse light ridge. Each candidate specifies two ends and the crossed ridge. Cover every end exactly once, then follow the directed circuit. The search does not require one overpass per visible arc. The number of overpasses per arc and the alternation emerge from the image. The result is one closed traversal, with both visits to every crossing accounted for.
+Intersect nonadjacent straight segments and sort hits by distance along each directed walk. Each hit labels two visits, even when both belong to the same walk. Both coordinate systems give 30 self-crossings and 59 crossings between walks. Switching all initial over/under phases preserves every partner. The exit is fixed by the first numbered stop. Projection error at each endpoint is below five pixels and the scored quantities are discrete.
 
-The constants are tuned for this scan. Uniqueness of the exact cover is conditional on the extracted paths and the continuation rules. The separate visual walk, a reverse traversal, and three segmentation thresholds check that this interpretation is stable. The nearest marked crossing agrees for every visit. No external dataset supplied knot labels.
+| Walk | Stop | Visits | Self-crossings |
+|---|---:|---:|---:|
+| A | 4 | 60 | 15 |
+| B | 1 | 28 | 3 |
+| C | 5 | 18 | 3 |
+| D | 2 | 27 | 3 |
+| E | 6 | 18 | 3 |
+| F | 3 | 27 | 3 |
 
-Run from the task directory with the image dependencies in environment/Dockerfile. NetworkX and Pillow are dependencies of scikit-image.
+## Inspecting the difficult joins
 
-```sh
-python3 authoring/check.py
-python3 authoring/verify.py
-```
+- At the upper curl near (342, 97), follow F across B to the small bend below it. The solver blends a less blurred threshold into the upper patch, then checks for mutually nearest loose ends with a crossing ridge near the midpoint of a long gap.
+- At the left X near (151, 288), the NW–SE band is continuous. The NE and SW tips lead across it. Blurring fuses the NE tip to the continuous band. The solver trims an 8 by 10 pixel patch of the derived mask. Without this repair all six stops are correct but E visits only 16 crossings instead of 18.
+- Without the loose-end pass, F breaks and B loses a visit. Without the upper patch, B and F both break. The full solver matches all 178 entries. These are plate-specific choices made during development against a known reference. The ablations measure sensitivity to these choices. Agreement between methods does not prove uniqueness over arbitrary imagined lines behind the ink.
 
-Optionally pass the original DP816466.jpg to check.py to validate both its SHA-256 and the crop pixels. No download occurs in the scripts. verify.py checks malformed and missing answers, all 630 swaps, input hashes and the saved model responses using the offline grader.
+## Single-attempt offline trials
 
-## Gap reconstruction controls
+Each fresh client received the same PNG, gates and [trial wording](trials/instruction.md). The packaged instruction makes the three paths absolute under /workspace/. Local shell and image tools were available with external network access disabled for solving. Neither client received the verifier, reference, other print or earlier conversation. The CLI trials ran outside Harbor with a 7200 s timeout. The folders contain prompts, tool event summaries, run metadata and the unmodified answer files.
 
-All methods below start with the oracle's cleaned skeletons. Columns after the first two count correctly joined gaps out of 36, before numbering a traversal.
-
-| Gray threshold | Candidate bridges | Mutual nearest | Minimum total length | Greedy after geometric filters | Exact cover |
+| Model | Seconds | Stops | Counts | Pairs | Reward |
 |---|---:|---:|---:|---:|---:|
-| 110 | 38 | 23 | 32 | 36 | 36 |
-| 115 | 41 | 24 | 32 | 36 | 36 |
-| 120 | 39 | 23 | 31 | 36 | 36 |
+| [GPT-6.3 Astra xhigh](trials/astra) | 332.87 | 6/6 | 6/6 | 89/89 | 1 |
+| [Claude Opus 5.6 xhigh](trials/opus) | 4922.47 | 2/6 | 0/6 | 2/89 | 0 |
 
-The distance-only matching forbids pairing the two ends of the same visible arc. The greedy variant uses the same endpoint tangent and transverse-ridge tests as the oracle and takes the best aligned free pairs first. It succeeds on this image. Exact cover supplies an exhaustive consistency check. A text-only rule pairing consecutive visits gets 6/36 and reward 0. A uniform guess among the output permutations succeeds with probability 1/36!.
+Opus reported partial skeleton tracing and estimated lengths. Its saved file pairs consecutive visits throughout. All its lengths are even, so this predicts zero crossings between walks. Only four pairs agree even after relabeling by walk and local visit index. Two global matches can be accidental. One tool error was followed by further calls and a normal end of turn. Astra's CSV gives command durations. Opus's CSV gives elapsed time at invocation.
 
-## Model trials
-
-[trials.json](trials.json) records the exact final responses, input hashes, client identifiers and delivery note. Each CLI received the instruction followed by a newline, its own delivery note and the task PNG. The clients ran in separate empty directories with the effort settings recorded in trials.json and no tools, search or reference material. These are direct visual development tests. A full tool-enabled Harbor evaluation may perform differently. An independent coding assistant given the blind files did recover the complete answer using a threefold enlargement, visual tracing and a short pairing script. No human panel was tested.
-
-Even allowing all cyclic starts and both directions, the best matches were 6/36 for Opus and 5/36 for DeepSeek. A different numbering origin alone cannot explain the errors.
-
-| Model | Effort requested | Correct pairs | Reward |
-|---|---|---:|---:|
-| DeepSeek-V4.1-Flash | high | 1/36 | 0 |
-| claude-opus-5-6 | high | 0/36 | 0 |
-
-Both final responses were legal permutations. The Opus delivery note asked for a 3,000-token total budget including reasoning to fit a limited connection. This was a textual request, not a measured or enforced token count. DeepSeek had no such request. Three prior Opus runs (high twice, medium once) were stopped by the wrapper during recovery following reasoning-only events. None yielded a final answer. They are excluded. These trials show failure in the stated settings only.
+The [Opus file](trials/opus/answer.json) has 178 valid partner values. Its [final chat message](trials/opus/final.txt) has only 177. The separate [editorial transcription](trials/opus/corrected-transcript.json) inserts 171 at position 172 and reverses each of the last three pairs to match the saved file. The replay verifies both originals and this reconciliation. Only the original submitted file determines reward.

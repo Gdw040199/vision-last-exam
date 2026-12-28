@@ -1,0 +1,45 @@
+index,tool,outcome,duration
+1,shell,succeeded,0ms
+2,shell,succeeded,206ms
+3,shell,exited 1,29ms
+4,shell,exited 1,40ms
+5,shell,succeeded,422ms
+6,shell,succeeded,381ms
+7,shell,succeeded,386ms
+8,shell,succeeded,342ms
+9,shell,succeeded,311ms
+10,shell,succeeded,218ms
+11,shell,succeeded,336ms
+12,shell,succeeded,246ms
+13,shell,succeeded,271ms
+14,shell,succeeded,407ms
+15,shell,succeeded,429ms
+16,shell,succeeded,161ms
+17,shell,succeeded,223ms
+18,shell,succeeded,162ms
+19,shell,succeeded,171ms
+20,shell,succeeded,190ms
+21,shell,succeeded,253ms
+22,shell,succeeded,341ms
+23,shell,succeeded,236ms
+24,shell,succeeded,287ms
+25,shell,succeeded,105ms
+26,shell,succeeded,154ms
+27,shell,succeeded,352ms
+28,shell,succeeded,300ms
+29,shell,succeeded,112ms
+30,shell,succeeded,433ms
+31,shell,succeeded,623ms
+32,shell,succeeded,168ms
+33,shell,succeeded,203ms
+34,shell,succeeded,196ms
+35,shell,succeeded,356ms
+36,shell,exited 1,421ms
+37,shell,exited 1,419ms
+38,shell,succeeded,263ms
+39,shell,succeeded,470ms
+40,shell,succeeded,410ms
+41,shell,succeeded,0ms
+42,shell,succeeded,530ms
+43,shell,succeeded,0ms
+44,shell,succeeded,0ms

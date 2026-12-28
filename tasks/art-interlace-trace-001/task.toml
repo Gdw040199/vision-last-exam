@@ -6,8 +6,8 @@ artifacts = [
 
 [task]
 name = "vle/art-interlace-trace-001"
-version = "0.1.0"
-description = "Reconstruct the crossing pairs of a closed cord in a Renaissance woodcut from a directed starting point."
+version = "0.2.0"
+description = "Trace six directed passages through a woodcut and pair visits to their shared crossings."
 keywords = ["vle", "art", "woodcut", "interlace", "topology", "contour-tracing"]
 
 [metadata]
@@ -21,8 +21,8 @@ source_license = "CC0-1.0 (public domain artwork, Met Open Access)"
 face_policy = "strict_zero_face"
 audio_removed = true
 image_count = 1
-image_resolution = "440x440"
-reward_rule = "Exact ordered list of all even crossing partners in the prescribed traversal."
+image_resolution = "735x590"
+reward_rule = "Exact stop numbers, visit counts and one-based partner array for all six walks."
 
 [agent]
 timeout_sec = 7200

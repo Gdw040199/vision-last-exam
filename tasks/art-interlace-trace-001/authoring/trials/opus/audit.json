@@ -1,0 +1,49 @@
+{
+  "model": "claude-opus-5-6",
+  "reported_model": "claude-opus-5-6",
+  "client": "Claude Code CLI 2.1.341",
+  "effort_requested": "xhigh",
+  "started_at": "2026-12-28T06:01:20.197084+00:00",
+  "returncode": 0,
+  "inputs_intact": true,
+  "inputs": {
+    "gates.json": "f4046cbd2623d00da0406faa4bfb417c57c253b8e1b0559ea466585f48da9c8c",
+    "instruction.md": "87623789aef96c3032256a8b05f76c1fb463a8a911085ab7ef9e1bfd18f6bff3",
+    "plate.png": "f4465ea85519414e7f222bd71beaa11242258cdbd400232b51ca1d1e8d23364a"
+  },
+  "preflight": "Inside isolated worker: task readable, computation, working-directory writes and image viewing succeeded. Adjacent files, verifier, client settings and network connections denied.",
+  "wall_sec": 4922.47,
+  "timeout": 7200,
+  "failed_tools": 1,
+  "answer_present": true,
+  "subtype": "success",
+  "stop": "end_turn",
+  "turns": 177,
+  "complete": true,
+  "available_tools": [
+    "mcp__lab__run",
+    "mcp__lab__view"
+  ],
+  "mcp_connected": true,
+  "model_events": [
+    "claude-opus-5-6"
+  ],
+  "network_tools": false,
+  "ephemeral": true,
+  "attempts": 1,
+  "global_web_search": false,
+  "hashes": {
+    "grade.py": "81548cdc6c7978e865d4f7c170eff5f81422575e15ce00a445a82ea107f46be4",
+    "answer.json": "f26e801377efa3886598d296142d44f8f3c1518dc0196cb2f8e7b8adb1a44794"
+  },
+  "prompt_sha256": "a2204c5ed568a7523fc8d94f7780a6c96987e9d95a9ca606a3def8ecdc85a14b",
+  "shells": 109,
+  "views": 67,
+  "submission_sha256": "9551e098cc28fbd047d67031fd088f8f478777026fc0b34ada96568ebaeb2d32",
+  "final_is_bare_json": false,
+  "final_embedded_json_matches_file": false,
+  "final_embedded_partner_length": 177,
+  "file_partner_length": 178,
+  "final_sha256": "e5d5876a0ef9785532e87c8adcf9f0255f11e4b8c6ad9efb52ea70cd7b831100",
+  "reward": 0
+}

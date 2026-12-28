@@ -1,4 +1,4 @@
-"""Grade one ordered crossing-pair code, offline."""
+"""Grade six walks and their crossing pairs, offline."""
 import json
 from pathlib import Path
 import stat
@@ -12,38 +12,42 @@ def unique(pairs):
     return obj
 
 
-def parse(path):
-    if not stat.S_ISREG(path.lstat().st_mode):
-        raise ValueError("Expected a regular file")
-    with path.open("rb") as stream:
-        raw = stream.read(4097)
-    if len(raw) > 4096:
-        raise ValueError("Oversize answer")
-    obj = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
-    if type(obj) is not dict or set(obj) != {"partners"}:
-        raise ValueError("Wrong fields")
-    pairs = obj["partners"]
+def valid(x):
+    if not isinstance(x, dict) or set(x) != {"exit", "visits", "partner"}:
+        return False
+    for field, n in [("exit", 6), ("visits", 6), ("partner", 178)]:
+        if (
+            type(x[field]) != list
+            or len(x[field]) != n
+            or any(type(i) != int for i in x[field])
+        ):
+            return False
     if (
-        type(pairs) is not list
-        or len(pairs) != 36
-        or any(type(n) is not int for n in pairs)
-        or sorted(pairs) != list(range(2, 73, 2))
+        sorted(x["exit"]) != list(range(1, 7))
+        or min(x["visits"]) < 0
+        or sum(x["visits"]) != 178
     ):
-        raise ValueError("Expected a permutation of the even visits")
-    return pairs
+        return False
+    p = x["partner"]
+    return all(1 <= j <= 178 and j != i and p[j - 1] == i for i, j in enumerate(p, 1))
 
 
 def evaluate(path):
-    gt = json.loads(Path(__file__).with_name("gt.json").read_text())["partners"]
+    gt = json.loads(Path(__file__).with_name("gt.json").read_text())
+    invalid = {"valid_format": False, "reward": 0}
     try:
-        pairs = parse(path)
+        if not stat.S_ISREG(path.lstat().st_mode):
+            return invalid
+        with path.open("rb") as stream:
+            raw = stream.read(8193)
+        if len(raw) > 8192:
+            return invalid
+        obj = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+        if not valid(obj):
+            return invalid
     except (OSError, ValueError, RecursionError):
-        return {"valid_format": False, "reward": 0}
-    return {
-        "valid_format": True,
-        "correct_pairs": sum(a == b for a, b in zip(gt, pairs)),
-        "reward": int(pairs == gt),
-    }
+        return invalid
+    return {"valid_format": True, "reward": int(obj == gt)}
 
 
 if __name__ == "__main__":

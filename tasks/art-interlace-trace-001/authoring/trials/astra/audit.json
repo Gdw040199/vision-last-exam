@@ -1,0 +1,57 @@
+{
+  "inputs": {
+    "plate.png": "f4465ea85519414e7f222bd71beaa11242258cdbd400232b51ca1d1e8d23364a",
+    "gates.json": "f4046cbd2623d00da0406faa4bfb417c57c253b8e1b0559ea466585f48da9c8c",
+    "instruction.md": "87623789aef96c3032256a8b05f76c1fb463a8a911085ab7ef9e1bfd18f6bff3"
+  },
+  "effort": "xhigh",
+  "model": "gpt-6.3-astra",
+  "timeout": 7200,
+  "start": "2026-12-28T05:16:44.565576+00:00",
+  "web_search": "disabled",
+  "subagents": false,
+  "preflight": "preflight ok 2.2.6 1.15.3",
+  "wall_sec": 332.87,
+  "returncode": 0,
+  "inputs_intact": true,
+  "answer_present": true,
+  "disabled": [
+    "apps",
+    "plugins",
+    "hooks",
+    "computer_use",
+    "browser_use",
+    "in_app_browser",
+    "image_generation",
+    "memories",
+    "external_agent_memory_import",
+    "multi_agent_v2",
+    "shell_snapshot",
+    "shell_snapshot_v2",
+    "unbounded_connection_retries"
+  ],
+  "client": "codex-cli 0.179.0",
+  "ephemeral": true,
+  "fresh_trial": true,
+  "timeout_hit": false,
+  "shell_count": 44,
+  "reported_commands": 44,
+  "shell_status_counts": {
+    "succeeded": 40,
+    "exited 1": 4
+  },
+  "hashes": {
+    "answer.json": "f26e801377efa3886598d296142d44f8f3c1518dc0196cb2f8e7b8adb1a44794",
+    "grade.py": "81548cdc6c7978e865d4f7c170eff5f81422575e15ce00a445a82ea107f46be4"
+  },
+  "prompt_sha256": "331f0b6b2c06b085063c23add10b3ad6a2778e04ee3c65619625eb2d537d2fe7",
+  "submission_sha256": "1309a41b04e2855e075c86f62161ac3d8e330e2a09251055501ec28320f91f41",
+  "reward": 1,
+  "schema_valid": true,
+  "final_matches": true,
+  "exits": 6,
+  "lengths": 6,
+  "pairs": 89,
+  "wrong_visits": [],
+  "local_pairs": 89
+}
