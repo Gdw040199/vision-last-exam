@@ -27,6 +27,12 @@ def grade(path, reference):
             type(n) is not int for n in obj["lengths"]
         ):
             return {"reward": 0}
+        if type(obj["order"]) is list:
+            if len(obj["order"]) != 7 or not all(
+                type(letter) is str and len(letter) == 1 for letter in obj["order"]
+            ):
+                return {"reward": 0}
+            obj["order"] = "".join(obj["order"])
         correct = {key: obj[key] == value for key, value in reference.items()}
         return {"reward": int(all(correct.values())), "correct": correct}
     except (OSError, ValueError, RecursionError):

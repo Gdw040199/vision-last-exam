@@ -1,7 +1,7 @@
 {
   "image_sha256": "a4866ac5c8c450e01a04b55c3026c259ce220dc99a6f34c23907e45a9800def2",
-  "instruction_sha256": "92183719fea645d9fcbf49365ce9b19deea55741eb664d6b080ddc676d4188ce",
-  "verifier_sha256": "5061ddeaf68df54918cd01448ded7ced0691d92db8de15d39dadb103864dd817",
+  "instruction_sha256": "64b2129f3cceab2388e9dc7fd8709db27ffc3b2d86f2f0fd19a7943ddaaa7ee8",
+  "verifier_sha256": "cba0dfd66adf37a8bfefe733e8c05b4a6d058df0df3fbc9557adf8e3a12a055f",
   "reference_sha256": "ca0ed1271a7dbef23dd9d61d25298083a83d449dad1bc538c6d329f0eebd6a32",
   "astra": {
     "client": "codex-cli 0.179.0",
@@ -28,19 +28,65 @@
         "wall": false,
         "lengths": false
       }
+    },
+    "initial_grade": {
+      "reward": 0,
+      "correct": {
+        "match": true,
+        "layers": true,
+        "order": true,
+        "wall": false,
+        "lengths": false
+      }
     }
   },
   "opus": {
     "client": "Claude Code CLI 2.1.341",
+    "reported_model": "claude-opus-5-6",
     "effort_requested": "xhigh",
     "started_at": "2026-12-28T02:25:34.174620+00:00",
     "timeout": 7200,
-    "model_events": [],
+    "wall_sec": 3387.15,
+    "returncode": 0,
+    "model_events": [
+      "claude-opus-5-6"
+    ],
+    "available_tools": [
+      "mcp__lab__run",
+      "mcp__lab__view"
+    ],
     "failed_tools": 0,
+    "inputs_intact": true,
+    "complete": true,
+    "stop": "end_turn",
+    "subtype": "success",
     "preflight": "Inside isolated worker: task readable, computation, working-directory writes and image viewing succeeded. Adjacent files, verifier, client settings and network connections denied.",
     "delivery_note": "You are participating in a single offline visual benchmark trial. Your isolated working directory is /workspace. The full instruction is below and in instruction.md. All of its input files are in the working directory. Use only those files and local computation, no outside information, other agents, internet or references. The tools mcp__lab__run (local bash commands, including python3 with a heredoc) and mcp__lab__view (open a relative image path) run in the isolated workspace. Use relative file names there. Temporary files can be created under tmp. Do not modify the inputs. Write your best complete answer to answer.json via mcp__lab__run and return the same JSON as your final message. Save a complete best-effort answer as soon as available and update it if you refine the answer.\n\n",
-    "status": "in progress at draft creation",
-    "reported_model": "claude-opus-5-6",
-    "commands": 62
-  }
+    "answer_present": true,
+    "commands": 64,
+    "reply_sha256": "8a40b93908a62fa5a1cea5817bfaf53618fa5ed66f7b32e0587f3e316705bf8b",
+    "grade": {
+      "reward": 1,
+      "correct": {
+        "match": true,
+        "layers": true,
+        "order": true,
+        "wall": true,
+        "lengths": true
+      }
+    },
+    "initial_grade": {
+      "reward": 0,
+      "correct": {
+        "match": true,
+        "layers": true,
+        "order": false,
+        "wall": true,
+        "lengths": true
+      }
+    }
+  },
+  "initial_commit": "7e6a78268c6161e192cdf39212da4e1cfdc4a150",
+  "initial_instruction_sha256": "92183719fea645d9fcbf49365ce9b19deea55741eb664d6b080ddc676d4188ce",
+  "initial_verifier_sha256": "5061ddeaf68df54918cd01448ded7ced0691d92db8de15d39dadb103864dd817"
 }

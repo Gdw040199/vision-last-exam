@@ -50,6 +50,9 @@ def run(work):
     check(1)
     ref = json.loads(path.read_text())
     raw = path.read_bytes()
+    order = ref["order"]
+    path.write_text(json.dumps({**ref, "order": list(order)}))
+    check(1)
     path.write_bytes(raw.ljust(8192))
     check(1)
     bad = [
@@ -81,6 +84,13 @@ def run(work):
         bad.append(json.dumps(other).encode())
     for field, value in [
         ("order", "A" * 7),
+        ("order", list(order[::-1])),
+        ("order", [order]),
+        ("order", [order[:2], ""] + list(order[2:])),
+        ("order", [False] + list(order[1:])),
+        ("order", list(order) + [""]),
+        ("order", list(order.lower())),
+        ("order", list(order[:-1] + order[0])),
         ("wall", "none"),
         ("layers", ref["layers"][::-1]),
     ]:
