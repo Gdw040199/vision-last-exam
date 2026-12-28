@@ -1,0 +1,35 @@
+schema_version = "1.4"
+artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
+
+[task]
+name = "vle/ind-interlock-assembly-001"
+version = "0.1.0"
+description = "Recover a missing part from shuffled projections and plan a collision-free assembly through one feed port."
+keywords = ["vle", "ind", "orthographic-projection", "assembly-planning", "collision-detection"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D04 Industrial Engineering"
+capability = "III. Super-Decoding"
+modality = "multi_image"
+source_platform = "Original technical drawing with external geometric reference"
+source_id = "Single-port fixture / missing.png, geometric reference Song et al. (2012), Cube 5x5x5 K8"
+source_license = "MIT (original diagram only, see NOTICE)"
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 1
+image_resolution = "1712x1200"
+reward_rule = "Exact view matching, five occupancy layers, wall choice, insertion order and all seven shortest integral step counts."
+[agent]
+timeout_sec = 7200
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"

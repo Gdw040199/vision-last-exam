@@ -1,0 +1,15 @@
+The projection plate, fixture constraints, missing-part intervention and
+evaluation code were created for this task. The repository MIT license
+applies to the contributors' original work only.
+
+Geometry reference: Peng Song, Chi-Wing Fu and Daniel Cohen-Or,
+"Recursive Interlocking Puzzles", ACM Transactions on Graphics 31(6),
+Article 128, 2012. SUTD Computer Graphics Lab, Cube 5x5x5, K=8.
+https://sutd-cgl.github.io/supp/Resource/designs/Interlock_Puzzles/index.htm
+
+The authors' archive is used to cross-check nominal grid occupancy.
+The task contains a newly drawn chart of projected cells, with new view
+orientations, permutations and redactions. It includes no third-party
+mesh, PUZ file, illustration or archive. No license to redistribute the
+source models is asserted. The reference design remains attributed to
+its authors. Authoring notes include a source checksum for verification.

@@ -1,0 +1,13 @@
+{
+  "match": ["2R", "6P", "4T", "7Q", "--", "5S", "1U"],
+  "layers": [
+    ["CCBBB", "CC00B", "FC00E", "FE0EB", "AGGGG"],
+    ["CCBBB", "CCBEB", "FE0EE", "EE0EB", "AEEEG"],
+    ["CCFBD", "AFFBB", "FF0GB", "F00GB", "AEEGG"],
+    ["CFFDD", "A0GGD", "A0DGD", "F0DDD", "AEAGG"],
+    ["CCFFF", "C0GDD", "A0AGD", "A0ADD", "AAADD"]
+  ],
+  "wall": "+Y",
+  "order": "EBGDFAC",
+  "lengths": [7, 4, 6, 5, 9, 9, 8]
+}
