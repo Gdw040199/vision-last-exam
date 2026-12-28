@@ -1,0 +1,12 @@
+Source: TUM RGB-D SLAM Dataset, freiburg1_desk2.
+J. Sturm, N. Engelhard, F. Endres, W. Burgard and D. Cremers,
+A Benchmark for the Evaluation of RGB-D SLAM Systems, IROS 2012.
+https://www.cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf
+https://webshare.cvg.cit.tum.de/g/rgbd/dataset/#freiburg1_desk2
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+License reference https://eth3d.ethz.ch/slam_datasets
+
+The RGB AVI is the original silent movie, renamed. Twelve depth
+images were selected and renamed. Timestamps and poses were derived
+from the source files. Virtual caches, probe geometry, the pulse
+schedule, replay rules and questions are new. No endorsement is implied.

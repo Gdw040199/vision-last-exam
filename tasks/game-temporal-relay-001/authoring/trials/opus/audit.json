@@ -1,0 +1,63 @@
+{
+  "inputs": {
+    "depth/015.png": "645192b22525de006c5674172e453a658e4a097c918eb4c533e9e229e69ae311",
+    "depth/059.png": "98ec3ca6d0095a7fc104d2baef2514eb7e3343cf873d7ceb377ca7a37e6bea67",
+    "depth/111.png": "3b506ac10910c6eb974972d400c01edb89df4921425ca934e3b66f9a08a84f2d",
+    "depth/142.png": "4c8834f5fa66bbdc9daa3af66254c5bd2de14bef8cf6600bd717d93d42cbfc45",
+    "depth/178.png": "f3c2c1d5b5fee8fa1a3bdf2de0512c65a4b62f06682dc70b92d9344f5a798359",
+    "depth/235.png": "a2c740863699233e071bfac27a9667d6d605619956d2a1d0807954baf7a73203",
+    "depth/303.png": "320c49301e901c0785f47aadacf77bd9d6e4166d0f2d52ba99c5b6d5cda20e35",
+    "depth/393.png": "a0a862c4dbe54380fb99810089c97fab716a2b75912ca6b01b077ce1eb6db4f3",
+    "depth/433.png": "5d34640b6363a7e83b2b4211baa220d43d0a81f1f0015e90ff2d56472dafc6c0",
+    "depth/474.png": "9c82c3023609dbbd99978a52ddbbb0af73d906adaef3f974f3684318f17e75dc",
+    "depth/572.png": "253352abafacd299947fb39a883d2f4958f8ce5a1177cee8c3cdeb3e3b9d515a",
+    "depth/627.png": "6c2efa3d67c4c4023a6dc58df829aa6ea11a2ff535a8577eb246d81ecb3b98cb",
+    "instruction.md": "16141ca1ea79fde0dd5256b68865de06d10ef2225f46aedbd1fdf098b83768e8",
+    "log.json": "ef163fd23aaad35c047c5f4e31e92512c1f721a67cf99b20bc4d85150c81f0ae",
+    "scan.avi": "22633bd1e068e2e34631d14c351e8e24c6253a8a3aa3cbb2905adcae2e12b4df"
+  },
+  "inputs_intact": true,
+  "model": "claude-opus-5-6",
+  "timeout": 7200,
+  "returncode": 1,
+  "wall_sec": 4137.86,
+  "answer_present": false,
+  "preflight": "Inside isolated worker: task readable, computation, working-directory writes and image viewing succeeded. Adjacent files, verifier, client settings and network connections denied.",
+  "ephemeral": true,
+  "attempts": 1,
+  "effort": "xhigh",
+  "search": false,
+  "tools_network": false,
+  "started_at": "2026-12-28T12:05:37.467037+00:00",
+  "client": "Claude Code CLI 2.1.341",
+  "subtype": "success",
+  "stop": "stop_sequence",
+  "turns": 82,
+  "model_events": [
+    "claude-opus-5-6"
+  ],
+  "failed_tools": 1,
+  "reported_model": "claude-opus-5-6",
+  "available_tools": [
+    "mcp__lab__run",
+    "mcp__lab__view"
+  ],
+  "mcp_connected": true,
+  "complete": false,
+  "shells": 70,
+  "views": 11,
+  "end": "client error (403 marker)",
+  "scorable": false,
+  "artifacts": {
+    "missing-file-grade.json": "d9eb9b7cafd703984d733ed003e3ae0ea8a5953fd54347bfccddf1824e818349",
+    "poses_persurvey.json": "71815b58fddb86838bf18bbd10f32c2e373b918e73123d90ff2deeb03c140632",
+    "poses_klt.json": "a275b756a64749dc040843a50e7a3cc1fe8abd69740ca4877ac4244303dd5bd5",
+    "operations.csv": "75636abe089d1aad32fb7af3768ff8efee5a70badcf3a1d36dbc14682b501358",
+    "termination.txt": "3960d3143d2bd74681f2a918c46a119385757e863c52fbbfb546a5d0d7add02a",
+    "prompt.json": "5dd4bc91a2e48781da0e0a25395f14ad21a89adbc955f136f44d40b7dd5896f3"
+  },
+  "is_error": true,
+  "diagnostic_only": true,
+  "detail": "CLI subtype success accompanied by is_error=true, exit 1, no answer file. Sanitized error indicators include API, auth and 403. Specific cause unknown.",
+  "prompt_sha256": "10554d035e4bcb27df3e2dd66e7dd28f84500a3d212d79c071558aae2ff6b948"
+}

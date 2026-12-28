@@ -1,0 +1,17 @@
+index,tool,outcome,duration
+1,shell,succeeded,219ms
+2,shell,exited 1,17ms
+3,shell,exited 1,15ms
+4,shell,succeeded,0ms
+5,shell,succeeded,209ms
+6,shell,succeeded,0ms
+7,shell,exited 1,749ms
+8,shell,succeeded,37605ms
+9,shell,succeeded,691ms
+10,shell,succeeded,5326ms
+11,shell,succeeded,718ms
+12,shell,succeeded,1224ms
+13,shell,succeeded,3101ms
+14,shell,succeeded,1024ms
+15,shell,succeeded,0ms
+16,shell,succeeded,619ms

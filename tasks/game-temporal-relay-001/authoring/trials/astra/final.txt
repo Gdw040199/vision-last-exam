@@ -1,0 +1,3 @@
+Wrote `answer.json` and verified all 2,183 eligible cancellation pairs.
+
+The unique optimum is **pulses 51 and 80**, causing **20 missing cache-record pairs**. Each cancellation alone is harmless, and every original link remains.
