@@ -30,16 +30,23 @@ def main():
     try:
         pred = json.loads(ans_p.read_text(encoding="utf-8"))
         if not isinstance(pred, dict): raise ValueError("root must be object")
+        if set(pred) != {"cases"} or not isinstance(pred["cases"], dict):
+            raise ValueError("expected only a 'cases' object")
+        pred_cases = pred["cases"]
+        if pred_cases.keys() != gt["cases"].keys():
+            raise ValueError("expected exactly the listed case IDs")
+        for cid, frames in pred_cases.items():
+            if not isinstance(frames, dict) or frames.keys() != gt["cases"][cid].keys():
+                raise ValueError("unexpected or missing frame IDs")
     except Exception as e:
         Path(args.reward).write_text("0\n", encoding="utf-8")
         Path(args.report).write_text(json.dumps({"reward": 0, "error": f"parse error: {e}"}, indent=2) + "\n", encoding="utf-8")
         return
 
-    pred_cases = pred.get("cases", {}) if isinstance(pred.get("cases"), dict) else {}
     thr = float(gt.get("iou_threshold", 0.50))
     correct = 0; total = 0; details = {}
     for cid, frames in gt["cases"].items():
-        pc = pred_cases.get(cid, {}) if isinstance(pred_cases.get(cid), dict) else {}
+        pc = pred_cases[cid]
         for fk, g in frames.items():
             total += 1
             key = f"{cid}:{fk}"

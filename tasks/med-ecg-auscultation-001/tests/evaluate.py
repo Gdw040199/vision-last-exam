@@ -39,13 +39,15 @@ def main() -> int:
             if not isinstance(pred, dict) or not isinstance(pred.get("clips"), dict):
                 raise ValueError("root must be an object with dict field 'clips'")
             pclips = pred["clips"]
+            if set(pred) != {"clips"} or pclips.keys() != gt_clips.keys():
+                raise ValueError("expected only 'clips' with exactly the listed IDs")
+            for entry in pclips.values():
+                if not isinstance(entry, dict) or set(entry) != {"rhythm", "audio_sync"}:
+                    raise ValueError("expected exactly rhythm and audio_sync per clip")
             report["valid_format"] = True
             r_ok = s_ok = 0
             for cid, g in gt_clips.items():
-                entry = pclips.get(cid)
-                if not isinstance(entry, dict):
-                    report["details"][cid] = {"ok": False, "error": "missing clip object"}
-                    continue
+                entry = pclips[cid]
                 pr = norm(entry.get("rhythm", ""))
                 ps = norm(entry.get("audio_sync", ""))
                 rok = pr == g["rhythm"]

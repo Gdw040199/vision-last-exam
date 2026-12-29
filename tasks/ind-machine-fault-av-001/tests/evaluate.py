@@ -74,6 +74,10 @@ def main() -> int:
                 else:
                     parsed[k] = val
 
+            if set(pred_data) != {"diagnoses"}:
+                missing_or_invalid.append("expected only the diagnoses field")
+            if raw_map.keys() != gt_diag.keys():
+                missing_or_invalid.append("expected exactly the listed diagnosis IDs")
             report["pred_diagnoses"] = parsed
             if not missing_or_invalid:
                 report["valid_format"] = True

@@ -27,9 +27,9 @@ def main():
         return
 
     pmap = pred.get("mapping") if isinstance(pred, dict) else None
-    if not isinstance(pmap, dict):
+    if not isinstance(pmap, dict) or set(pred) != {"mapping"} or pmap.keys() != gmap.keys():
         Path(args.reward).write_text("0\n")
-        Path(args.report).write_text(json.dumps({"error": "missing 'mapping' dict", "reward": 0}, indent=2))
+        Path(args.report).write_text(json.dumps({"error": "expected only a mapping with exactly the listed video IDs", "reward": 0}, indent=2))
         return
 
     ok_n = 0; details = {}; used = set()

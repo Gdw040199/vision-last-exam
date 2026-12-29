@@ -19,12 +19,16 @@ def main():
     try:
         pred = json.loads(ans_p.read_text(encoding="utf-8"))
         if not isinstance(pred, dict): raise ValueError("root must be object")
+        if set(pred) != {"serves"} or not isinstance(pred["serves"], dict):
+            raise ValueError("expected only a 'serves' object")
+        pred_serves = pred["serves"]
+        if pred_serves.keys() != gt["serves"].keys():
+            raise ValueError("expected exactly the listed serve IDs")
     except Exception as e:
         Path(args.reward).write_text("0\n", encoding="utf-8")
         Path(args.report).write_text(json.dumps({"reward": 0, "error": f"parse error: {e}"}, indent=2) + "\n", encoding="utf-8")
         return
 
-    pred_serves = pred.get("serves", {}) if isinstance(pred.get("serves"), dict) else {}
     tol = float(gt.get("tol_px", 40.0))
     min_c = int(gt.get("min_correct", len(gt["serves"])))
     correct = 0; details = {}

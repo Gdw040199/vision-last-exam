@@ -24,21 +24,26 @@ def main():
     try:
         pred = json.loads(ans_p.read_text(encoding="utf-8"))
         if not isinstance(pred, dict): raise ValueError("root must be object")
+        if set(pred) != {"items"} or not isinstance(pred["items"], dict):
+            raise ValueError("expected only an 'items' object")
+        pred_items = pred["items"]
+        if pred_items.keys() != gt["items"].keys():
+            raise ValueError("expected exactly the listed item IDs")
+        for item in pred_items.values():
+            if not isinstance(item, dict) or set(item) != {"status", "defect_type", "point"}:
+                raise ValueError("expected exactly status, defect_type and point per item")
     except Exception as e:
         Path(args.reward).write_text("0\n", encoding="utf-8")
         Path(args.report).write_text(json.dumps({"reward": 0, "error": f"parse error: {e}"}, indent=2) + "\n", encoding="utf-8")
         return
 
-    pred_items = pred.get("items", {}) if isinstance(pred.get("items"), dict) else {}
     dil = int(gt.get("dilate_px", 16))
     min_c = int(gt.get("min_correct", len(gt["items"])))
     yy, xx = np.ogrid[-dil:dil+1, -dil:dil+1]
     disk = (xx*xx + yy*yy) <= dil*dil
     correct = 0; details = {}
     for iid, g in gt["items"].items():
-        p = pred_items.get(iid)
-        if not isinstance(p, dict):
-            details[iid] = "missing"; continue
+        p = pred_items[iid]
         ps = str(p.get("status", "")).strip().lower()
         pd = str(p.get("defect_type", "")).strip().lower()
         if ps != g["status"] or pd != g["defect_type"]:
