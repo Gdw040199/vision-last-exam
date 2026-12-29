@@ -1,0 +1,81 @@
+{
+  "session": {
+    "inputs": {
+      "cuts.json": "6d6b4db10f96c4fe06ba45e95fd21986102919c455c5c2cc1205bd777f034cbf",
+      "instruction.md": "4e6087f811529b0c0eaa5cadcdc5b03ebc6b84508e24784f2c88837634bc7673",
+      "probes.json": "03a98b8564c4aa491fc28f487a701ee98c845a63576c95430da5efcb6937741f",
+      "scan.png": "55ab8dda7b55035b02e648f1a88881ae140e6f2154093bbea3090f005754e492"
+    },
+    "effort": "xhigh",
+    "model": "gpt-6.3-astra",
+    "timeout": 7200,
+    "delivery": "# Sampling a pine cross section\n\nUse only the supplied files and offline computation. In `scan.png`, x increases rightward and y downwards from the top-left pixel centre (0,0). The centre O and four points in `probes.json` are in original pixels. Each point identifies a different annual growth band. A band includes both light and dark wood between consecutive annual boundaries. Continue the same boundaries across cracks and stains without subtracting damaged regions.\n\nRank A, B, C, D by increasing whole-band area. Then compare the two halves of each straight sampling line in `cuts.json`. All cuts are independent.\n\nA row [label, angle, offset] specifies a band and a line. Let n be the unit vector pointing at the given angle in degrees clockwise from the positive x axis. Let t be n turned another 90 degrees clockwise. From F = O + offset × n, one half-line extends along t (P), the other along −t (N).\n\nOn each half-line, find the length of its longest uninterrupted interval within the specified band, starting anywhere on that half-line. Intervals cannot cross F. If a half-line leaves the band and re-enters it, take only the longest piece. Which half-line gives the longer piece? There are no ties.\n\nWrite `answer.json` as one UTF-8 JSON object of at most 512 bytes with exactly two unique fields. Use `order` for the four-letter area ranking, smallest first. Use `choices` for a string of 38 uppercase P or N letters in file order, one per row. Full credit requires both strings to be exactly correct.\n",
+    "web_search": "disabled",
+    "subagents": false,
+    "preflight": "preflight ok 2.2.6 1.15.3",
+    "disabled": [
+      "apps",
+      "plugins",
+      "hooks",
+      "computer_use",
+      "browser_use",
+      "in_app_browser",
+      "image_generation",
+      "memories",
+      "external_agent_memory_import",
+      "multi_agent_v2",
+      "shell_snapshot",
+      "shell_snapshot_v2",
+      "unbounded_connection_retries"
+    ],
+    "start": "2026-12-29T13:30:23.210073+00:00",
+    "wall_sec": 1817.43,
+    "returncode": 0,
+    "inputs_intact": true,
+    "answer_present": true
+  },
+  "lock": {
+    "input": {
+      "cuts.json": "6d6b4db10f96c4fe06ba45e95fd21986102919c455c5c2cc1205bd777f034cbf",
+      "instruction.md": "4e6087f811529b0c0eaa5cadcdc5b03ebc6b84508e24784f2c88837634bc7673",
+      "probes.json": "03a98b8564c4aa491fc28f487a701ee98c845a63576c95430da5efcb6937741f",
+      "scan.png": "55ab8dda7b55035b02e648f1a88881ae140e6f2154093bbea3090f005754e492"
+    },
+    "gt": "df11e9b5cf5fb68c91371e094ca58572940f3e161b90a96d8f87eeb24e6259b7",
+    "grader": "a6ec483bb06778116dd1fb7c46a5acc9083abe4275c8b484a240f340f5990c25"
+  },
+  "identical_prompt": true,
+  "expert_comparisons": 570,
+  "sha256": "519a077461c8ea845b98eac7c8de1ede967f511b35b64d54be023a98846da666",
+  "bytes": 68,
+  "score": {
+    "valid": true,
+    "order_ok": true,
+    "correct": 38,
+    "reward": 1
+  },
+  "order": "CBAD",
+  "expected_order": "CBAD",
+  "by_band": {
+    "A": [
+      14,
+      14
+    ],
+    "B": [
+      5,
+      5
+    ],
+    "C": [
+      4,
+      4
+    ],
+    "D": [
+      15,
+      15
+    ]
+  },
+  "errors": [],
+  "submission": "{\"order\":\"CBAD\",\"choices\":\"PPPPPNPPNNPNNPPPPPNNPPPPPPPNNNNNPPNNNP\"}\n",
+  "final_note": "The model identified tracing D through the knots as the main uncertainty.",
+  "harbor_adaptation": "Explicit workspace paths and verifier I/O wrapper added after the trial. Asset bytes, key and scoring criteria unchanged."
+}

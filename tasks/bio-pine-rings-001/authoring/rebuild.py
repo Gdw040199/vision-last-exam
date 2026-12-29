@@ -1,119 +1,167 @@
-"""Recompute gt.json from three independent UruDendro annotation sets."""
-
-import argparse
-import hashlib
+"""Recompute the eligible lines, the ordered answer and annotation margins offline."""
 import json
-from math import ceil, floor, fsum, hypot
+import sys
 from pathlib import Path
 from zipfile import ZipFile
+import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "environment/assets"
-EXPERTS = ("M", "S", "V")
-LABELS = "ABCD"
-TOLERANCE = 10
+root = Path(__file__).resolve().parents[1]
+assets = root / "environment/assets"
 
 
-def signed_cross(a, b):
-    return a[0] * b[1] - a[1] * b[0]
+def read(path):
+    return json.loads(path.read_text())
 
 
-def subtract(a, b):
-    return a[0] - b[0], a[1] - b[1]
+probes = read(assets / "probes.json")
+O = np.array(probes["center"])
+D = np.arange(0, 801, 25)
+labels = "ABCD"
 
 
-def edges(poly):
-    return zip(poly, poly[1:] + poly[:1])
+def chord(pair, deg, ds):
+    n = np.array([np.cos(np.deg2rad(deg)), np.sin(np.deg2rad(deg))])
+    lines = []
+    for p in pair:
+        xy = np.asarray(p) - O
+        x = xy @ n
+        y = xy @ (n[::-1] * [-1, 1])
+        x1 = np.roll(x, -1)
+        y1 = np.roll(y, -1)
+        d = np.array(ds)[:, None]
+        m, j = np.where((x > d) != (x1 > d))
+        hits = y[j] + (d[m, 0] - x[j]) * (y1[j] - y[j]) / (x1[j] - x[j])
+        lines.append((m, hits))
+    out = []
+    for k in range(len(ds)):
+        w = np.sort(np.concatenate([h[m == k] for m, h in lines]))
+        assert len(w) % 2 == 0
+        runs = w.reshape(-1, 2)
+        out.append(runs)
+    return out
 
 
-def area(poly):
-    return abs(fsum(signed_cross(a, b) for a, b in edges(poly))) / 2
+def merge(segments):
+    out = []
+    for a, b in sorted(segments):
+        if b - a < 1e-8:
+            continue
+        if out and a <= out[-1][1] + 1e-8:
+            out[-1][1] = max(b, out[-1][1])
+        else:
+            out.append([float(a), float(b)])
+    return out
 
 
-def radii(poly, origin, probe):
-    """Intersect the infinite O--P line and the polygon, using a half-open crossing rule."""
-    v = subtract(probe, origin)
-    hits = []
-    for first, second in edges(poly):
-        a, b = subtract(first, origin), subtract(second, origin)
-        if (signed_cross(v, a) > 0) != (signed_cross(v, b) > 0):
-            t = signed_cross(a, b) / signed_cross(v, subtract(b, a))
-            hits.append(t * hypot(*v))
-    neg, pos = sorted(hits)
-    if not neg < 0 < pos:
-        raise ValueError("Expected one crossing on each side of the pith")
-    return -neg, pos
+def ranges(pair, t):
+    # Project the portions inside a strip onto the longitudinal axis.
+    n = np.array([np.cos(np.deg2rad(t)), np.sin(np.deg2rad(t))])
+    T = np.array([n, [-n[1], n[0]]])
+    xy = np.vstack([(np.array(p) - O) @ T.T for p in pair])
+    edge = chord(pair, t, np.r_[D - 2, D + 2])
+    intervals = []
+    probes = []
+    for j, d in enumerate(D):
+        y = np.r_[
+            xy[abs(xy[:, 0] - d) <= 2 + 1e-9, 1],
+            edge[j].ravel(),
+            edge[j + len(D)].ravel(),
+        ]
+        y = np.unique(y)
+        half = (y[1:] + y[:-1]) / 2
+        intervals.append(list(zip(y[:-1], y[1:])))
+        probes.extend(half)
+    X = chord(pair, t + 90, probes)
+    low = []
+    high = []
+    i = 0
+    for d, rows in zip(D, intervals):
+        L = []
+        H = []
+        for a, b in rows:
+            runs = X[i]
+            i += 1
+            # Local tangent of the perpendicular line points in the negative normal direction.
+            for l, r in runs:
+                if -r <= d - 2 + 1e-8 and -l >= d + 2 - 1e-8:
+                    L.append((a, b))
+                if -r <= d + 2 + 1e-8 and -l >= d - 2 - 1e-8:
+                    H.append((a, b))
+        low.append(merge(L))
+        high.append(merge(H))
+    return low, high
 
 
-def select(polygons, origin, probe):
-    # Sort by enclosed area. Label strings differ between annotators.
-    d = hypot(*subtract(probe, origin))
-    rings = sorted(polygons, key=area)
-    locations = [radii(poly, origin, probe)[1] for poly in rings]
-    index, = [i for i in range(1, len(rings)) if locations[i - 1] < d < locations[i]]
-    return rings[index - 1:index + 1]
+def sizes(intervals):
+    return np.array(
+        [
+            max([0.0] + [min(b, h) - max(a, l) for a, b in intervals])
+            for l, h in [(0, 3000), (-3000, 0)]
+        ]
+    )
 
 
-def extract(archive, probes):
-    with ZipFile(archive) as z:
-        selected = {}
-        for name in EXPERTS:
-            source = json.loads(z.read(f"ring_annotations/L02b-{name}.json"))
-            polys = [s["points"] for s in source["shapes"]]
-            selected[name] = {
-                k: select(polys, probes["center"], probes["points"][k]) for k in LABELS
-            }
-    return selected
+def truth(gt):
+    rows = []
+    ans = []
+    gaps = []
+    for k in labels:
+        for deg in range(0, 360, 15):
+            sets = [ranges(p[k], deg) for p in gt.values()]
+            for i, d in enumerate(D):
+                if d == 0 and deg >= 180:
+                    continue
+                lo = np.array([sizes(l[i]) for l, h in sets]).min(0)
+                hi = np.array([sizes(h[i]) for l, h in sets]).max(0)
+                j = lo.argmax()
+                gap = lo[j] - hi[1 - j]
+                if lo.min() >= 50 and gap >= 20:
+                    rows.append([k, deg, int(d)])
+                    ans.append("PN"[j])
+                    gaps.append(gap)
+                    break
+    return rows, "".join(ans), gaps
 
 
-def derive(layers, probes):
-    origin = probes["center"]
-    areas = {}
-    intervals = {}
-    for label in LABELS:
-        point = probes["points"][label]
-        distance = hypot(*subtract(point, origin))
-        areas[label] = []
-        midpoints = []
-        for name in EXPERTS:
-            inner, outer = layers[name][label]
-            r1, s1 = radii(inner, origin, point)
-            r2, s2 = radii(outer, origin, point)
-            if not (s1 < distance < s2 and r1 < r2):
-                raise ValueError("Incorrect bracketing")
-            areas[label].append(area(outer) - area(inner))
-            midpoints.append((r1 + r2) / 2)
-        lo = ceil(max(midpoints) - TOLERANCE)
-        hi = floor(min(midpoints) + TOLERANCE)
-        if lo > hi:
-            raise ValueError("No consensus interval")
-        intervals[label] = [lo, hi]
-        print(label, "areas", areas[label], "midpoints", midpoints)
-    order = sorted(LABELS, key=lambda k: min(areas[k]))
-    if any(max(areas[a]) >= min(areas[b]) for a, b in zip(order, order[1:])):
-        raise ValueError("Overlapping area ranges")
-    return {"order": "".join(order), "ranges": intervals}
+def area(points):
+    x, y = np.asarray(points).T
+    return abs(x @ np.roll(y, 1) - y @ np.roll(x, 1)) / 2
+
+
+def check_archive(path, gt):
+    with ZipFile(path) as z:
+        for suffix, expected in gt.items():
+            shapes = json.loads(z.read(f"ring_annotations/F07b{suffix}.json"))["shapes"]
+            rings = sorted([s["points"] for s in shapes], key=area)
+            for k, j in zip(labels, [5, 19, 8, 3]):
+                assert rings[j : j + 2] == expected[k]
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--archive", type=Path, help="optional original ring_annotations.zip")
-    parser.add_argument("--write", action="store_true", help="regenerate the compact reference")
-    args = parser.parse_args()
-    scan = ASSETS / "scan.png"
-    if hashlib.sha256(scan.read_bytes()).hexdigest() != "081d81333daedae4219f8d05c8ff0bd760841c3769217dfb98a0a087551b2c68":
-        raise ValueError("Unexpected scan")
-    probes = json.loads((ASSETS / "probes.json").read_text())
-    layers = json.loads(Path(__file__).with_name("contours.json").read_text())
-    if args.archive and extract(args.archive, probes) != layers:
-        raise ValueError("Archive and selected contours disagree")
-    result = derive(layers, probes)
-    target = ROOT / "tests/gt.json"
-    if args.write:
-        target.write_text(json.dumps(result, indent=2) + "\n")
-    if json.loads(target.read_text()) != result:
-        raise ValueError("Ground truth mismatch")
-    print("Verified", result)
+    layers = read(root / "authoring/contours.json")
+    if len(sys.argv) > 1:
+        check_archive(sys.argv[1], layers)
+    cells = {k: [] for k in labels}
+    for data in layers.values():
+        for k, (inner, outer) in data.items():
+            cells[k].append(area(outer) - area(inner))
+            p = np.array(probes["points"][k]) - O
+            angle = np.degrees(np.arctan2(p[1], p[0])) - 90
+            intervals = chord((inner, outer), angle, [0])[0]
+            assert any(a < np.linalg.norm(p) < b for a, b in intervals)
+    ranking = sorted(labels, key=lambda k: min(cells[k]))
+    assert all(max(cells[i]) < min(cells[j]) for i, j in zip(ranking, ranking[1:]))
+    cuts, choices, gaps = truth(layers)
+    assert cuts == read(assets / "cuts.json")
+    assert dict(order="".join(ranking), choices=choices) == read(root / "tests/gt.json")
+    print(
+        "Verified",
+        len(cuts),
+        "cuts, minimum conservative gap",
+        min(gaps),
+        "px. Areas",
+        cells,
+    )
 
 
 if __name__ == "__main__":

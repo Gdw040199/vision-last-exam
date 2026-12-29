@@ -6,8 +6,8 @@ artifacts = [
 
 [task]
 name = "vle/bio-pine-rings-001"
-version = "0.1.0"
-description = "Trace four annual growth bands around a cracked pine disc, rank their areas and locate each band on its opposite ray."
+version = "0.2.0"
+description = "Trace four annual bands in a pine cross section, rank their areas and compare continuous wood samples along offset lines."
 keywords = ["vle", "bio", "dendrochronology", "contour-tracing", "area", "metrology"]
 
 [metadata]
@@ -16,13 +16,13 @@ domain = "D03 Life Sciences & Agri-Food"
 capability = "I. Micro-Perception"
 modality = "multi_image"
 source_platform = "zenodo"
-source_id = "10.5281/zenodo.15110647/L02b"
+source_id = "10.5281/zenodo.15110647/F07b"
 source_license = "CC-BY-4.0"
 face_policy = "strict_zero_face"
 audio_removed = true
 image_count = 1
-image_resolution = "1842x1842"
-reward_rule = "Exact permutation and all four integer radii within 10 px inclusive of each of the three expert midpoints."
+image_resolution = "1740x1740"
+reward_rule = "Exact area ranking and all 38 longest-interval comparisons correct."
 
 [agent]
 timeout_sec = 7200

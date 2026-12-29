@@ -5,8 +5,6 @@ Ludmila Profumo and Gregory Randall.
 https://doi.org/10.5281/zenodo.15110647
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
-
-The L02b background-masked PNG is renamed without pixel changes. The task
-uses the supplied pith, selected boundary polygons from three annotations,
-four new probe coordinates and derived area and distance measurements.
-No endorsement is implied.
+The original masked F07b PNG is renamed without changing its pixels. This task
+uses its supplied pith, four sampling points and line comparisons derived
+from three manual annual-ring annotations. No endorsement is implied.
