@@ -1,6 +1,7 @@
 """Image-only reference for this recording. The detector thresholds and regions are crop-specific."""
 import json
 import sys
+import subprocess
 from itertools import permutations
 from pathlib import Path
 
@@ -11,20 +12,33 @@ from scipy.optimize import linear_sum_assignment
 
 
 def decode(path):
-    video = cv.VideoCapture(str(path))
-    frames = []
-    try:
-        while True:
-            ok, frame = video.read()
-            if not ok:
-                break
-            frames.append(frame)
-    finally:
-        video.release()
-    if len(frames) != 10:
-        raise ValueError(f"Expected ten frames in {path}")
-
-    return np.stack(frames)
+    """Fix chroma expansion and rounding across FFmpeg SIMD implementations."""
+    raw = subprocess.check_output(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-pix_fmt",
+            "yuv420p",
+            "-f",
+            "rawvideo",
+            "pipe:1",
+        ],
+        timeout=60,
+    )
+    # Ten 448x360 frames in planar 4:2:0. Duplicate each chroma sample
+    # over its 2x2 block and use limited-range BT.601 integer arithmetic.
+    frames = np.frombuffer(raw, np.uint8).reshape(10, 540, 448)
+    y = frames[:, :360].astype(np.int32) - 16
+    uv = frames[:, 360:].reshape(10, 2, 180, 224).astype(np.int32) - 128
+    u, v = uv.repeat(2, axis=2).repeat(2, axis=3).transpose(1, 0, 2, 3)
+    bgr = np.stack(
+        [298 * y + 516 * u, 298 * y - 100 * u - 208 * v, 298 * y + 409 * v], axis=-1
+    )
+    return np.clip(bgr // 256, 0, 255).astype(np.uint8)
 
 
 def spine_ends(frame, background, second_view):
@@ -59,8 +73,6 @@ def spine_ends(frame, background, second_view):
     # The other end meets the bright, short page edge. In A this is its
     # lower terminus. In B it is normally the left terminus. When a bright
     # cover region joins it, use the upper left corner of the component.
-    # At 210, decoder rounding can join the page to the cover in frame 10.
-    # Use the middle of the stable 211-215 range for these fixed clips.
     bright = (
         (233 <= x) & (x <= 380) & (41 <= y) & (y <= 162) & (frame.min(axis=2) > 213)
     )
