@@ -1,80 +1,101 @@
-"""Offline binary grading for the synchronized pair and four 3D spine segments."""
-
-import json
+import sys, json, math
 from pathlib import Path
-import re
-import stat
-import sys
 
 
-def unique(pairs):
-    data = dict(pairs)
-    if len(data) != len(pairs):
-        raise ValueError("duplicate key")
-    return data
+def strict(pairs):
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("duplicate")
+    return dict(pairs)
 
 
-def parse(path):
-    if not stat.S_ISREG(path.lstat().st_mode):
-        raise ValueError("expected regular file")
-    with path.open("rb") as stream:
-        data = stream.read(4097)
-    if len(data) > 4096:
-        raise ValueError("answer too large")
-    answer = json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique)
-    if type(answer) is not dict or set(answer) != {"match", "spine_mm"}:
-        raise ValueError("expected match and spine_mm")
-    label = answer["match"]
-    if type(label) is not str or not re.fullmatch(r"A[123]\+B[123]", label):
-        raise ValueError("invalid pair")
-    segments = answer["spine_mm"]
-    if type(segments) is not dict or set(segments) != {"1", "4", "8", "10"}:
-        raise ValueError("expected the four requested frames")
-    for segment in segments.values():
-        if type(segment) is not list or len(segment) != 2:
-            raise ValueError("expected two endpoints")
-        for point in segment:
-            if (
-                type(point) is not list
-                or len(point) != 3
-                or any(type(x) is not int for x in point)
-            ):
-                raise ValueError("expected integer world coordinates")
-    return answer
-
-
-def fits(points, reference):
-    # The order is free. Require a bijection and compare squared integer
-    # distances to keep both sides of the inclusive boundary exact.
-    return any(
-        all(
-            sum((x - y) ** 2 for x, y in zip(p, q)) <= 25**2
-            for p, q in zip(candidate, reference)
-        )
-        for candidate in (points, points[::-1])
+def numbers(x, n):
+    return (
+        type(x) == list
+        and len(x) == n
+        and all(type(k) == int and abs(k) <= 1000000 for k in x)
     )
 
 
-def evaluate(path):
+def evaluate(raw, gt):
+    fail = {"reward": 0, "valid": False}
+    try:
+        if len(raw) > 4096:
+            return fail
+        d = json.loads(
+            raw.decode("utf8"), object_pairs_hook=strict, parse_constant=reject
+        )
+        if type(d) != dict or set(d) != set(gt):
+            return fail
+        a = []
+        b = []
+        out = {}
+        if not numbers(d["mount_mm"], 3):
+            return fail
+        delta = sum((a - b) ** 2 for a, b in zip(d["mount_mm"], gt["mount_mm"]))
+        reward = delta <= 625
+        out["mount_error_mm"] = round(math.sqrt(delta), 4)
+        for k, n in [("two", 2), ("four", 4)]:
+            h = d[k]
+            t = gt[k]
+            if type(h) != dict or set(h) != set(t):
+                return fail
+            if (
+                type(h["a"]) != int
+                or h["a"] not in (1, 2, 3)
+                or not numbers(h["b"], n)
+                or not all(1 <= i <= 22 for i in h["b"])
+            ):
+                return fail
+            v = h["corners_mm"]
+            if type(v) != list or len(v) != n:
+                return fail
+            a.append(h["a"])
+            b += h["b"]
+            err = []
+            for pts, key in zip(v, t["corners_mm"]):
+                if (
+                    type(pts) != list
+                    or len(pts) != 4
+                    or not all(numbers(x, 3) for x in pts)
+                ):
+                    return fail
+                err.append(
+                    [sum((x - y) ** 2 for x, y in zip(p, q)) for p, q in zip(pts, key)]
+                )
+            hits = sum(v <= 625 for row in err for v in row)
+            hit = sum(x == y for x, y in zip(h["b"], t["b"]))
+            out[k] = dict(
+                clip=h["a"] == t["a"],
+                stills=hit,
+                points=hits,
+                frames=sum(max(row) <= 625 for row in err),
+                max_mm=round(math.sqrt(max(map(max, err))), 4),
+            )
+            reward &= h["a"] == t["a"] and hit == n and hits == 4 * n
+        if len(set(a)) != 2 or len(set(b)) != 6:
+            return fail
+        return {"valid": True, "reward": int(reward), "details": out}
+    except (ValueError, TypeError, RecursionError):
+        return fail
+
+
+def reject(value):
+    raise ValueError("Invalid numeric constant")
+
+
+def score(path):
     gt = json.loads(Path(__file__).with_name("gt.json").read_text())
     try:
-        answer = parse(path)
-    except (OSError, ValueError, RecursionError):
-        return {"valid_format": False, "reward": 0}
-    matched = answer["match"] == gt["match"]
-    hits = sum(
-        fits(answer["spine_mm"][key], ref) for key, ref in gt["spine_mm"].items()
-    )
-    return {
-        "valid_format": True,
-        "correct_pair": matched,
-        "correct_segments": hits,
-        "reward": int(matched and hits == 4),
-    }
+        if path.is_file() and not path.is_symlink():
+            with path.open("rb") as fh:
+                return evaluate(fh.read(4097), gt)
+    except OSError:
+        pass
+    return {"valid": False, "reward": 0}
 
 
 if __name__ == "__main__":
-    report = evaluate(Path(sys.argv[1]))
+    report = score(Path(sys.argv[1]))
     log = Path(sys.argv[2])
     (log / "report.json").write_text(json.dumps(report) + "\n")
     (log / "reward.txt").write_text(str(report["reward"]) + "\n")

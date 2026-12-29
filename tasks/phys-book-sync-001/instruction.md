@@ -1,44 +1,21 @@
-# Synchronize two views and reconstruct the moving book spine
+# Recover the camera mount and the missing stereo records
 
-Two fixed cameras recorded a person rotating a closed book. Camera A produced
-`/workspace/A1.mp4`, `/workspace/A2.mp4` and `/workspace/A3.mp4`.
-Camera B produced `/workspace/B1.mp4`, `/workspace/B2.mp4` and `/workspace/B3.mp4`.
+Two fixed cameras observed the same person handling a closed book. Three video fragments survive from camera A (`A1.mp4`, `A2.mp4`, `A3.mp4`, ten frames each at 10 fps). Camera B's export contains 22 individual photographs (`B01.png` through `B22.png`). The photograph numbers do not indicate capture order. All images have the same 448 by 360 pixel grid.
 
-Exactly one of the nine cross-camera pairs shows the **same ten capture
-instants**. Find that pair. Compare frames in order, starting with frame 1
-of each clip. There is no time offset, reversal or speed change. All clips
-are silent, 448 × 360 pixels and sampled at 10 fps. Similar motion can recur
-at different times.
+Recover two different fragments and the B photographs taken at their exact capture instants. One fragment has counterparts at frames 4 and 8 only. Another has counterparts at frames 1, 4, 8 and 10 only. The remaining fragment has none. Frame numbers start at one. Other B photographs show separate instants from the same recording. No B photograph may be used twice.
 
-For that synchronized pair, reconstruct the **two ends of the printed
-spine in 3D** at frames **1, 4, 8 and 10**. The spine is the narrow, printed
-binding strip along a long edge, with a blue title and small illustrations.
-Use the midpoint across the book's thickness at each end of the strip,
-where it meets a short edge. The spine is about 190 mm long. Trace it
-through the turn, including when the book is nearly edge-on.
+For all six matched instants recover the four corners of the book's page midplane. Use the middle of the book's thickness at each corner. The printed binding with the small illustrations and blue title is the spine. The book is approximately 190 mm along the spine, 140 mm from the spine to the opposite long edge, and 25 mm thick.
 
-Use only the six clips and `/workspace/cameras.json`. Its keys `A` and `B`
-give 3 × 4 projection matrices in a shared world coordinate system.
-For a point in **metres**, multiply the column (X, Y, Z, 1) by the
-corresponding matrix to get (U, V, W). A point in front of the camera has
-W > 0 and projects to (U/W, V/W). Pixel (0, 0) is the centre of the
-top-left pixel. Coordinates increase rightwards and downwards. The
-matrices include the fixed crops. Use the supplied pinhole approximation
-without further distortion correction.
+Within each fragment, call the spine end that appears lower in camera A at the first requested instant S0 and the other S1. Keep those physical identities through the turn. F0 and F1 are the two corners of the opposite long edge joined by the short edges to S0 and S1 respectively. Use [S0, S1, F0, F1] in every frame.
 
-Write `/workspace/answer.json` as a UTF-8 JSON object of at most 4096 bytes.
-Use unique keys and exactly these two fields:
+The second camera's precise mount location was lost. In `cameras.json`, A is a 3 × 4 projection matrix using world coordinates in metres. B_axes is the 3 × 3 left block of camera B's projection matrix. For a world point X, project A[X,1]ᵀ or B_axes (X − C), where C is camera B's one fixed optical centre in metres. Divide the first two entries by the positive third. Top-left pixel centre (0,0), x right and y down. Crops are accounted for. No distortion correction is needed.
 
-- "match" is the string "Ai+Bj" with i and j each replaced by a digit from
-  1 to 3. Use uppercase letters, A first, with no spaces.
-- "spine_mm" is an object with exactly the keys "1", "4", "8" and "10".
-  Each value is an array of two [X, Y, Z] arrays in the shared world
-  coordinate system, in **millimetres**. Use signed JSON integers,
-  including zero, without floats or booleans. Either endpoint order
-  is accepted independently in each frame.
+B_rough_mm gives the coordinates of C rounded independently to the nearest 100 mm. Recover one common C across all matches.
 
-Reward is 1 only for the correct synchronized pair and all four correct
-reconstructions. In each frame the two estimates must match two distinct
-reference ends one-to-one, each at most **25 mm** away in 3D Euclidean
-distance, inclusive. Reference points use the reconstructed rigid pose
-of the book. Otherwise the reward is 0.
+Write a regular UTF-8 JSON file `/workspace/answer.json` of at most 4096 bytes with exactly three keys. Provide `mount_mm` as a three-integer array giving C in world millimetres. Use `two` for the fragment with frames [4,8] and `four` for the fragment with frames [1,4,8,10]. Each of these two records has exactly these fields:
+
+- `a` is the A fragment number, an integer from 1 to 3.
+- `b` is a list of the corresponding B photo numbers, integers from 1 to 22 in the requested frame order.
+- `corners_mm` lists the four-corner arrays in the same frame order. Each corner is a three-integer [X,Y,Z] array in millimetres. Each coordinate must be between −1000000 and 1000000 inclusive.
+
+Use JSON integers only for numbers and no duplicate keys. Credit requires a mount estimate within 25 mm Euclidean distance of the rounded calibration, both fragment IDs and every photograph number to be correct. Each of the 24 ordered corners must be within 25 mm in 3D Euclidean distance, inclusive, of the corresponding rounded reference from the fitted rigid poses. Use only the supplied files in `/workspace/`.

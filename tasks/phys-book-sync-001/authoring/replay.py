@@ -1,68 +1,70 @@
-"""Replay saved blind answers. No network access or model credentials needed."""
-from hashlib import sha256
-import json
-import os
+"""Verify the blind inputs, regrade the recorded output and test scoring boundaries."""
 from pathlib import Path
-import subprocess
-from tempfile import TemporaryDirectory
+import hashlib, json, sys, copy
 
-import cv2
-import numpy as np
-
-ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / "environment/assets"
+root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / "tests"))
+from evaluate import evaluate
 
 
-def render(path):
-    video = cv2.VideoCapture(str(path))
-    frames = []
-    while True:
-        ok, frame = video.read()
-        if not ok:
-            break
-        frames.append(frame)
-    video.release()
-    assert np.shape(frames) == (10, 360, 448, 3)
-    sheet = np.vstack([np.hstack(frames[i : i + 2]) for i in range(0, 10, 2)])
-    ok, encoded = cv2.imencode(".png", sheet, [cv2.IMWRITE_PNG_COMPRESSION, 5])
-    assert ok and np.array_equal(sheet, cv2.imdecode(encoded, cv2.IMREAD_COLOR))
-    return encoded.tobytes(), sheet.tobytes()
+def read(p):
+    return json.loads(p.read_text())
 
 
-def score(raw):
-    with TemporaryDirectory() as tmp:
-        work = Path(tmp)
-        log = work / "logs"
-        (work / "answer.json").write_text(raw)
-        env = dict(os.environ, VLE_WORKSPACE_DIR=tmp, VLE_LOG_DIR=str(log))
-        subprocess.run(["bash", ROOT / "tests/test.sh"], cwd=work, env=env, check=True)
-        result = json.loads((log / "report.json").read_text())
-        assert result["reward"] == int((log / "reward.txt").read_text())
-        return result
+def digest(b):
+    return hashlib.sha256(b).hexdigest()
 
 
-def main():
-    data = json.loads(Path(__file__).with_name("trials.json").read_text())
-    for f in (ROOT / "instruction.md", ASSETS / "cameras.json"):
-        assert sha256(f.read_bytes()).hexdigest() == data["sha256"][f.name]
-    for name, digest in data["mp4"].items():
-        assert sha256((ASSETS / name).read_bytes()).hexdigest() == digest
-        encoded, pixels = render(ASSETS / name)
-        png = Path(name).stem + ".png"
-        if sha256(encoded).hexdigest() != data["sha256"][png]:
-            print(png, "compressed PNG differs, checking decoded BGR pixels")
-        assert sha256(pixels).hexdigest() == data["bgr"][png]
-    # Guess a fixed segment of nominal length at a common location.
-    static = {
-        "match": "A1+B1",
-        "spine_mm": {k: [[0, 0, 0], [0, 0, 190]] for k in ("1", "4", "8", "10")},
-    }
-    assert score(json.dumps(static))["reward"] == 0
-    for record in data["trials"]:
-        result = score(record["response"])
-        assert result == record["report"]
-        print(record["model"], result)
+record = read(root / "authoring/astra.json")
+gt = read(root / "tests/gt.json")
+assert digest((root / "tests/gt.json").read_bytes()) == record["lock"]["gt"]
+for name, sha in record["trial"]["inputs"].items():
+    if name == "instruction.md":
+        prompt = record["trial"]["delivery"]
+        assert digest(prompt.encode()) == sha
+        assert (
+            prompt.replace("`answer.json`", "`/workspace/answer.json`").replace(
+                "Use only the supplied files.",
+                "Use only the supplied files in `/workspace/`.",
+            )
+            == (root / name).read_text()
+        )
+    else:
+        assert digest((root / "environment/assets" / name).read_bytes()) == sha
+raw = record["submission"].encode()
+assert digest(raw) == record["answer_sha"]
+result = evaluate(raw, gt)
+assert result == record["result"]
+print("Astra", result)
 
 
-if __name__ == "__main__":
-    main()
+def check(q, expected):
+    assert evaluate(json.dumps(q).encode(), gt)["reward"] == expected
+
+
+check(gt, 1)
+for delta, ok in [(25, 1), (26, 0)]:
+    q = copy.deepcopy(gt)
+    q["mount_mm"][0] += delta
+    check(q, ok)
+    for part in ["two", "four"]:
+        for i in range(len(gt[part]["b"])):
+            for j in range(4):
+                q = copy.deepcopy(gt)
+                q[part]["corners_mm"][i][j][0] += delta
+                check(q, ok)
+            q = copy.deepcopy(gt)
+            q[part]["b"][i] = 2
+            check(q, 0)
+            q = copy.deepcopy(gt)
+            v = q[part]["corners_mm"][i]
+            v[0], v[1] = v[1], v[0]
+            check(q, 0)
+# Two deterministic controls without media. Use arbitrary non-overlapping IDs,
+# then additionally use the rough centre from the calibration sidecar.
+for c in [[0, 0, 0], read(root / "environment/assets/cameras.json")["B_rough_mm"]]:
+    q = dict(mount_mm=c)
+    for name, i, b in [("two", 1, [1, 2]), ("four", 2, [3, 4, 5, 6])]:
+        q[name] = dict(a=i, b=b, corners_mm=[[[0, 0, 0]] * 4] * len(b))
+    check(q, 0)
+print("Boundary, order, still-ID and no-media checks passed")

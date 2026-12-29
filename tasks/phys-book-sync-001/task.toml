@@ -6,8 +6,8 @@ artifacts = [
 
 [task]
 name = "vle/phys-book-sync-001"
-version = "0.1.0"
-description = "Synchronize two calibrated views of a rotating book and triangulate the moving spine in four frames."
+version = "0.2.0"
+description = "Recover a camera centre, six stereo matches and ordered 3D book corners through two turns."
 keywords = ["vle", "phys", "multi-view", "synchronization", "epipolar-geometry", "rigid-motion", "triangulation"]
 
 [metadata]
@@ -23,8 +23,10 @@ audio_removed = true
 video_resolution = "448x360"
 video_fps = 10
 video_duration_sec = 1.0
-video_count = 6
-reward_rule = "Exact synchronized pair and both 3D spine endpoints at each of frames 1, 4, 8 and 10 within 25 mm inclusive, allowing a swap per frame."
+video_count = 3
+image_count = 22
+image_resolution = "448x360"
+reward_rule = "Exact fragments and photo IDs. The mount and each of 24 ordered corners must be within 25 mm Euclidean distance, inclusive."
 
 [agent]
 timeout_sec = 7200
