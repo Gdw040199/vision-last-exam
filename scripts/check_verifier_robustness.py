@@ -111,16 +111,21 @@ def _run_verifier(
     return proc.returncode, rew, out[-400:]
 
 
+def _compact_json(value: object) -> str:
+    """Avoid whitespace pushing a probe past a task's answer byte limit."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
 def _encode_dict_with_dup_first_key(obj: dict) -> str:
     items = list(obj.items())
     first_k, first_v = items[0]
     encoded_parts = [
-        f"{json.dumps(first_k, ensure_ascii=False)}: null",
-        f"{json.dumps(first_k, ensure_ascii=False)}: {json.dumps(first_v, ensure_ascii=False)}",
+        f"{_compact_json(first_k)}:null",
+        f"{_compact_json(first_k)}:{_compact_json(first_v)}",
     ]
     for k, v in items[1:]:
-        encoded_parts.append(f"{json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}")
-    return "{" + ", ".join(encoded_parts) + "}"
+        encoded_parts.append(f"{_compact_json(k)}:{_compact_json(v)}")
+    return "{" + ",".join(encoded_parts) + "}"
 
 
 def build_duplicate_key_payload(oracle_obj: dict) -> str | None:
@@ -155,7 +160,7 @@ def build_nested_duplicate_key_payload(oracle_obj: object) -> str | None:
     mutated = _walk(oracle_obj, 0)
     if replacement_json is None:
         return None
-    return json.dumps(mutated, ensure_ascii=False).replace(f'"{sentinel}"', replacement_json, 1) + "\n"
+    return _compact_json(mutated).replace(f'"{sentinel}"', replacement_json, 1) + "\n"
 
 
 def build_constant_payload(oracle_obj: object, constant: str = "NaN") -> str | None:
@@ -180,15 +185,15 @@ def build_constant_payload(oracle_obj: object, constant: str = "NaN") -> str | N
 
     mutated = _replace_first_num(oracle_obj)
     if replaced:
-        return json.dumps(mutated, ensure_ascii=False).replace(f'"{sentinel}"', constant, 1) + "\n"
+        return _compact_json(mutated).replace(f'"{sentinel}"', constant, 1) + "\n"
     if isinstance(oracle_obj, dict) and oracle_obj:
         first_k = next(iter(oracle_obj.keys()))
         patched = dict(oracle_obj)
         patched[first_k] = sentinel
-        return json.dumps(patched, ensure_ascii=False).replace(f'"{sentinel}"', constant, 1) + "\n"
+        return _compact_json(patched).replace(f'"{sentinel}"', constant, 1) + "\n"
     if isinstance(oracle_obj, list) and oracle_obj:
         patched_list = [sentinel, *oracle_obj[1:]]
-        return json.dumps(patched_list, ensure_ascii=False).replace(f'"{sentinel}"', constant, 1) + "\n"
+        return _compact_json(patched_list).replace(f'"{sentinel}"', constant, 1) + "\n"
     return None
 
 
@@ -217,7 +222,7 @@ def build_extreme_value_payload(oracle_obj: object, kind: str) -> str | None:
     mutated = _walk(oracle_obj)
     if not replaced:
         return None
-    return json.dumps(mutated, ensure_ascii=False).replace(f'"{sentinel}"', literal, 1) + "\n"
+    return _compact_json(mutated).replace(f'"{sentinel}"', literal, 1) + "\n"
 
 
 def build_nan_payload(oracle_obj: object) -> str | None:

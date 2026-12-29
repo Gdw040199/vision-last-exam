@@ -26,6 +26,7 @@ def _make_task(
     oracle_json: str = '{"value": 42, "nested": {"k": 7}, "label": "ok"}\n',
     write_answer: bool = True,
     sleep_oracle: float = 0.0,
+    max_answer_bytes: int | None = None,
 ) -> Path:
     (base / "solution").mkdir(parents=True)
     (base / "tests").mkdir(parents=True)
@@ -65,6 +66,12 @@ def _make_task(
         'ld.mkdir(parents=True, exist_ok=True)\n'
         'raw = (ws / "answer.json").read_text(encoding="utf-8")\n'
     )
+    if max_answer_bytes is not None:
+        eval_code += (
+            f'if len(raw.encode("utf-8")) > {max_answer_bytes}:\n'
+            '    (ld / "reward.txt").write_text("0\\n")\n'
+            '    raise SystemExit(0)\n'
+        )
     if crash_malformed:
         eval_code += f'data = json.loads(raw, object_pairs_hook=_hook{nan_arg})\n'
     else:
@@ -94,20 +101,46 @@ class VerifierRobustnessTests(unittest.TestCase):
         dup = cvr.build_duplicate_key_payload(obj)
         self.assertIsNotNone(dup)
         assert dup is not None
-        self.assertIn('"a": null, "a": 1.5', dup)
+        self.assertIn('"a":null,"a":1.5', dup)
         self.assertEqual(json.loads(dup), obj)
 
         ndup = cvr.build_nested_duplicate_key_payload(obj)
         self.assertIsNotNone(ndup)
         assert ndup is not None
-        self.assertIn('"x": null, "x": 2', ndup)
+        self.assertIn('"x":null,"x":2', ndup)
         self.assertEqual(json.loads(ndup), obj)
 
         for const in ("NaN", "Infinity", "-Infinity"):
             p = cvr.build_constant_payload(obj, const)
             self.assertIsNotNone(p)
             assert p is not None
-            self.assertIn(f'"a": {const}', p)
+            self.assertIn(f'"a":{const}', p)
+
+    def test_size_limit_does_not_mask_duplicate_keys(self):
+        # A compact array fits under 4 KiB. Default json.dumps spacing alone
+        # would push the probe over the limit before the verifier parsed it.
+        obj = {"value": 42, "nested": {"k": 7}, "label": "ok", "readings": [0] * 1500}
+        raw = json.dumps(obj, separators=(",", ":"))
+        self.assertGreater(len(json.dumps(obj)), 4096)
+        for payload in (
+            cvr.build_duplicate_key_payload(obj),
+            cvr.build_nested_duplicate_key_payload(obj),
+            cvr.build_constant_payload(obj),
+            cvr.build_extreme_value_payload(obj, "huge_int"),
+            cvr.build_extreme_value_payload(obj, "surrogate"),
+        ):
+            self.assertIsNotNone(payload)
+            self.assertLessEqual(len(payload.encode("utf-8")), 4096)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_task(
+                Path(td) / "task", reject_dup=False, oracle_json=raw + "\n", max_answer_bytes=4096
+            )
+            status, failures = cvr.run_robustness_checks_detailed(root, Path(td) / "ws", Path(td) / "logs")
+            self.assertEqual(status, "failed")
+            self.assertEqual(len(failures), 2, failures)
+            self.assertTrue(any("[duplicate_json_key]" in f for f in failures))
+            self.assertTrue(any("[nested_duplicate_json_key]" in f for f in failures))
 
     def test_hardened_verifier_passes_all_probes_and_preserves_caller_logs(self):
         with tempfile.TemporaryDirectory() as td:
