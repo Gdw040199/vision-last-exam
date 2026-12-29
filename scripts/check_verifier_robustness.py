@@ -29,6 +29,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -224,18 +225,26 @@ def build_nan_payload(oracle_obj: object) -> str | None:
     return build_constant_payload(oracle_obj, "NaN")
 
 
-def _backup_workspace_answer(workspace: Path) -> bytes | None:
-    ans = workspace / "answer.json"
-    return ans.read_bytes() if ans.is_file() else None
+def _move_aside_answer(answer: Path) -> Path | None:
+    """Keep a previous answer on the same filesystem without exposing it as oracle output."""
+    if not answer.is_symlink() and not answer.is_file():
+        return None
+    saved = Path(tempfile.mkdtemp(prefix=".vle-original-", dir=answer.parent)) / "original"
+    try:
+        answer.replace(saved)
+    except OSError:
+        saved.parent.rmdir()
+        raise
+    return saved
 
 
-def _restore_workspace_answer(workspace: Path, original: bytes | None) -> None:
-    ans = workspace / "answer.json"
-    if original is None:
-        if ans.exists():
-            ans.unlink()
-    else:
-        ans.write_bytes(original)
+def _restore_workspace_answer(answer: Path, saved: Path | None) -> None:
+    if saved is not None:
+        # If restoration fails, leave the original in place for recovery.
+        saved.replace(answer)
+        saved.parent.rmdir()
+    elif answer.is_symlink() or answer.is_file():
+        answer.unlink()
 
 
 def run_robustness_checks_detailed(
@@ -269,7 +278,7 @@ def run_robustness_checks_detailed(
     workspace.mkdir(parents=True, exist_ok=True)
     log_dir.mkdir(parents=True, exist_ok=True)
     answer_path = workspace / "answer.json"
-    original_bytes = _backup_workspace_answer(workspace)
+    saved = _move_aside_answer(answer_path)
     failures: list[str] = []
 
     try:
@@ -294,6 +303,8 @@ def run_robustness_checks_detailed(
                 f"solution/solve.sh failed (rc={proc.returncode}): {(proc.stderr or proc.stdout)[-300:]}"
             ]
 
+        if answer_path.is_symlink():
+            return "failed", ["oracle produced a symlink instead of a regular answer.json"]
         if not answer_path.is_file():
             print("[robustness] SKIP /workspace/answer.json not produced by oracle; skipping JSON probes.")
             return "skipped", []
@@ -357,7 +368,7 @@ def run_robustness_checks_detailed(
             else:
                 print(f"[robustness] PASS {name} -> exit=0, reward={rew:g}")
     finally:
-        _restore_workspace_answer(workspace, original_bytes)
+        _restore_workspace_answer(answer_path, saved)
 
     return ("failed", failures) if failures else ("passed", [])
 

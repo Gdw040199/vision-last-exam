@@ -238,6 +238,51 @@ class VerifierRobustnessTests(unittest.TestCase):
             self.assertEqual(proc.returncode, cvr.EXIT_SKIPPED)
             self.assertIn("SKIP", proc.stdout)
 
+    def test_missing_oracle_output_ignores_a_previous_submission(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_task(Path(td) / "task", write_answer=False)
+            ws = Path(td) / "ws"
+            ws.mkdir()
+            answer = ws / "answer.json"
+            for data in (b'{"value":42,"nested":{"k":7},"label":"ok"}', b'{}', b''):
+                with self.subTest(previous=data):
+                    answer.write_bytes(data)
+                    before = answer.stat()
+                    result = cvr.run_robustness_checks_detailed(root, ws, Path(td) / "logs")
+                    self.assertEqual(result, ("skipped", []))
+                    self.assertEqual(answer.read_bytes(), data)
+                    self.assertEqual(answer.stat().st_ino, before.st_ino)
+                    self.assertEqual(list(ws.glob(".vle-original-*")), [])
+
+    def test_original_answer_link_is_restored_without_modifying_its_target(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_task(Path(td) / "task")
+            ws = Path(td) / "ws"
+            ws.mkdir()
+            original = Path(td) / "saved.json"
+            original.write_bytes(b"original")
+            answer = ws / "answer.json"
+            answer.symlink_to(original)
+            result = cvr.run_robustness_checks_detailed(root, ws, Path(td) / "logs")
+            self.assertEqual(result, ("passed", []))
+            self.assertTrue(answer.is_symlink())
+            self.assertEqual(original.read_bytes(), b"original")
+
+    def test_oracle_link_is_not_a_probe_target(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = _make_task(Path(td) / "task")
+            ws = Path(td) / "ws"
+            ws.mkdir()
+            (ws / "other.json").write_bytes(b'{}')
+            (root / "solution" / "solve.sh").write_text(
+                'ln -s other.json answer.json\n', encoding="utf-8"
+            )
+            status, failures = cvr.run_robustness_checks_detailed(root, ws, Path(td) / "logs")
+            self.assertEqual(status, "failed")
+            self.assertIn("symlink", failures[0])
+            self.assertFalse((ws / "answer.json").is_symlink())
+            self.assertEqual((ws / "other.json").read_bytes(), b'{}')
+
     def test_oracle_timeout_and_task_toml_timeout_parsing(self):
         with tempfile.TemporaryDirectory() as td:
             root = _make_task(Path(td) / "task", sleep_oracle=2.0)
@@ -246,7 +291,10 @@ class VerifierRobustnessTests(unittest.TestCase):
 
             ws, ld = Path(td) / "ws", Path(td) / "logs"
             ws.mkdir()
+            answer = ws / "answer.json"
+            answer.write_bytes(b"original")
             status, failures = cvr.run_robustness_checks_detailed(root, ws, ld, oracle_timeout=1)
+            self.assertEqual(answer.read_bytes(), b"original")
             self.assertEqual(status, "failed")
             self.assertTrue(any("timed out" in f for f in failures), failures)
 
