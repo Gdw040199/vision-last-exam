@@ -5,9 +5,9 @@ artifacts = [
 
 [task]
 name = "vle/game-temporal-relay-001"
-version = "0.1.0"
-description = "Replay virtual exchanges from real camera motion and identify two individually harmless outages whose joint effect is maximal."
-keywords = ["vle", "game", "temporal networks", "counterfactual", "RGB-D", "camera motion"]
+version = "0.2.0"
+description = "Reconstruct a moving relay’s orientation from RGB and position telemetry and identify two individually harmless outages whose joint effect is maximal."
+keywords = ["vle", "game", "temporal networks", "counterfactual", "monocular reconstruction", "camera motion"]
 
 [metadata]
 benchmark = "Vision's Last Exam (VLE)"

@@ -1,121 +1,81 @@
-"""Input-only predictors followed by comparison against held-out motion capture."""
+"""Reduced visual estimators on the submitted inputs. Mocap used only for reporting."""
+import sys, json
 from pathlib import Path
-import sys, time, math
+import numpy as np
+from scipy.spatial.transform import Rotation, Slerp
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "solution"))
-import solve as S
-from check import *
-import features as F
+root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / "solution"))
+import solve as s
+from check import events, ts, frames, truth, log, poses
+
+work = root / "environment/assets"
+actual = np.sort(events(ts[frames])[0], axis=1)
+centres = np.array(log["centres_m"])
+survey = np.array([o["frame"] for o in log["survey"]])
+rot = np.array([o["R"] for o in log["survey"]])
 
 
-def complete(pred):
-    ix = np.array(sorted(pred))
-    tt = ts[frames].clip(ts[ix[0]], ts[ix[-1]])
-    rr = Slerp(ts[ix], Rotation.from_matrix(np.array([pred[i][0] for i in ix])))(
-        tt
-    ).as_matrix()
-    xx = np.stack(
-        [np.interp(tt, ts[ix], u) for u in np.array([pred[i][1] for i in ix]).T], 1
+def report(tag, f, R):
+    ids = np.searchsorted(f, frames)
+    P = {int(k): (r, centres[k]) for k, r in zip(f, R)}
+    edges = s.links(log, P)
+    correct = (np.array(edges) == actual).all(1)
+    ans, ties = s.optimize(edges, len(log["caches"]))
+    errors = np.degrees(
+        Rotation.from_matrix(
+            poses(ts[frames])[0].transpose(0, 2, 1) @ R[ids]
+        ).magnitude()
     )
-    return {i: (r, x) for i, r, x in zip(frames, rr, xx)}
-
-
-def assess(label, links):
-    ans, ties = S.optimize(links, n)
-    gtlinks = [tuple(sorted(x)) for x in meas["contact"]]
-    correct = sum(a == b for a, b in zip(links, gtlinks))
-    if ans:
-        match = sum(x == y for x, y in zip(truth["counts"], ans["counts"]))
-        print(
-            label,
-            correct,
-            "/104 links,",
-            match,
-            "/44 counts, pair",
-            ans["pair"],
-            "loss",
-            len(ans["missing"]),
-            "ties",
-            ties,
-            "score",
-            int(ans == truth),
-            flush=True,
-        )
-    else:
-        print(label, correct, "/104 links. No eligible pair, score 0", flush=True)
     print(
-        "wrong link IDs",
-        [j for j, (a, b) in enumerate(zip(links, gtlinks), 1) if a != b][:14],
+        tag,
+        "links",
+        correct.sum(),
+        "of",
+        len(frames),
+        "count hits",
+        sum(x == y for x, y in zip(ans["counts"], truth["counts"])) if ans else 0,
+        "pair",
+        ans["pair"] if ans else None,
+        "ties",
+        ties,
+        "reward",
+        int(ties == 1 and truth == ans),
+        "deg median/max",
+        np.percentile(errors, [50, 100]).round(3),
         flush=True,
     )
 
 
-def report(name, pred):
-    print("Poses localized directly", len(set(pred) & set(frames)))
-    pred = complete(pred)
-    assess(name, S.links(log, pred))
-
-
-def run():
-    info, images, refs = S.inputs(root / "environment/assets")
-    K, D = np.array(info["K"]), np.array(info["D"])
-    static = {i: (r, c) for i, r, c, d in refs}
-    nearest = {i: static[min(static, key=lambda j: abs(ts[i] - ts[j]))] for i in frames}
-    report("Nearest survey", nearest)
-    report("Interpolate survey poses", static)
-    rr, xx = poses(ts[frames])
+def benchmark():
+    t = np.asarray(log["times_s"])
+    report("fixed orientation", frames, np.repeat(rot[:1], len(frames), axis=0))
+    report("nearest survey", frames, rot[np.abs(t[frames, None] - t[survey]).argmin(1)])
     report(
-        "True center but fixed survey orientation",
-        {i: (refs[0][1], c) for i, c in zip(frames, xx)},
+        "SLERP",
+        frames,
+        Slerp(t[survey], Rotation.from_matrix(rot))(
+            np.clip(t[frames], t[survey[0]], t[survey[-1]])
+        ).as_matrix(),
     )
-    # An intentionally privileged control. Keep the measured positions, but flatten the geometry.
-    yz = np.array([a @ b.T + c for a, b, c in zip(tips, rr, xx)])[:, :, :2]
-    flat = np.linalg.norm(yz[:, :, None] - caches[None, None, :, :2], axis=-1).argmin(
-        -1
-    )
-    assess(
-        "True tip positions flattened to XY",
-        list(map(tuple, np.sort(flat, axis=-1).tolist())),
-    )
-    for kind in ["sift", "orb"]:
-        ref = F.prepare(images, refs, kind, K, D)
-        pred = {}
-        for i in frames:
-            z = F.findpose(images[i], int(i), ref, kind, K, D, m=4)
-            if z is not None:
-                pred[i] = z
-        report(kind + " and PnP, interpolate missing", pred)
-    t0 = time.monotonic()
-    est = S.estimate_flow(images, refs, frames, K, D)
-    print("Flow and PnP seconds", round(time.monotonic() - t0, 2))
-    report("Forward/backward LK + PnP", est)
-    assert S.optimize(S.links(log, est), n) == (truth, 1)
-    loc = np.stack([tips[j] @ est[i][0].T + est[i][1] for j, i in enumerate(frames)])
-    pos = np.stack([tips[j] @ rr[j].T + xx[j] for j, i in enumerate(frames)])
-    print(
-        "Tip error in meters p50 p90 max",
-        np.percentile(np.linalg.norm(loc - pos, axis=2), [50, 90, 100]),
-    )
-    print(
-        "Inlier range",
-        min(val[2] for val in est.values()),
-        max(val[2] for val in est.values()),
-    )
-    # Keep poses at every fourth pulse and interpolate within the log.
-    report("One in four recovered poses", {i: est[i] for i in frames[::4]})
-    # Graph-only shortcuts use the true edges.
-    true = [tuple(sorted(x)) for x in meas["contact"]]
-    rev = S.replay(list(reversed(true)), n)
-    print(
-        "Reverse time, correct totals",
-        sum(u == v.bit_count() for u, v in zip(truth["counts"], rev)),
-    )
-    conn = S.replay(true * n, n)
-    print(
-        "Static transitive closure, correct totals",
-        sum(u == v.bit_count() for u, v in zip(truth["counts"], conn)),
-    )
+    for w in (15, 21, 29):
+        tracks = s.track(work, log, w)
+        f, i, j, u = tracks
+        ir = np.searchsorted(f, survey)
+        init, _ = s.initialize(f, i, j, u, ir, centres[survey])
+        report("essential chain " + str(w), f, s.correction(f, init, ir, rot))
+        v = np.c_[u, np.ones(len(u))]
+        v /= np.linalg.norm(v, axis=1, keepdims=True)
+        indices = [np.where(i == k)[0] for k in range(len(f))]
+        R = [np.eye(3)]
+        for a, b in zip(indices, indices[1:]):
+            _, x, y = np.intersect1d(j[a], j[b], return_indices=True)
+            U, _, V = np.linalg.svd(v[b[y]].T @ v[a[x]])
+            R.append(R[-1] @ (U @ np.diag([1, 1, np.linalg.det(U @ V)]) @ V).T)
+        report("bearing rotation " + str(w), f, s.correction(f, np.array(R), ir, rot))
+        ans, ties, edges, p = s.recover(work, w, tracks)
+        report("bundle " + str(w), f, np.array([p[k][0] for k in f]))
 
 
 if __name__ == "__main__":
-    run()
+    benchmark()

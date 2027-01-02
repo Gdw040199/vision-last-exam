@@ -1,94 +1,59 @@
-"""Recreate the blind files and physical records from an extracted TUM sequence and its official movie."""
+"""Reproduce the revised log from the archive timestamps, pose samples and frozen design."""
 from pathlib import Path
-import numpy as np, cv2 as cv, sys, json, shutil, hashlib
-from scipy.spatial.transform import Rotation, Slerp
-from scipy.spatial.distance import cdist
+import hashlib, json, sys
+import numpy as np
+from schedule import poses
 
-source, movie, out = map(Path, sys.argv[1:])
-assets = out / "environment/assets"
-for p in (assets / "depth", out / "authoring"):
-    p.mkdir(parents=True, exist_ok=True)
-spec = json.loads(Path(__file__).with_name("design.json").read_text())
+root = Path(__file__).resolve().parents[1]
+assets = root / "environment/assets"
 
 
-def series(kind):
-    rows = np.loadtxt(source / (kind + ".txt"), dtype=str, comments="#")
-    return rows[:, 0].astype(float), rows[:, 1]
+def digest(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-rt, rgb = series("rgb")
-dt, dep = series("depth")
-g = np.loadtxt(source / "groundtruth.txt")
-
-
-def poses(ids):
-    t = rt[ids]
-    assert min(t) >= g[0, 0] and max(t) <= g[-1, 0]
-    rr = Slerp(g[:, 0], Rotation.from_quat(g[:, 4:]))(t).as_matrix()
-    tr = np.column_stack([np.interp(t, g[:, 0], u) for u in g[:, 1:4].T])
-    return rr, tr
-
-
-survey = spec["survey"]
-pulses = spec["pulses"]
-frames = [u["frame"] for u in pulses]
-assert not set(survey) & set(frames)
-assert frames == sorted(set(frames))
-shutil.copyfile(movie, assets / "scan.avi")
-rr, tr = poses(survey)
-log = dict(
-    K=[[517.3, 0, 318.6], [0, 516.5, 255.3], [0, 0, 1]],
-    D=[0.2624, -0.9531, -0.0054, 0.0026, 1.1633],
-    times_s=(rt - rt[0]).round(6).tolist(),
-    survey=[],
-    caches=spec["caches"],
-    pulses=pulses,
-)
-for frame, r, c in zip(survey, rr, tr):
-    j = np.argmin(abs(dt - rt[frame]))
-    name = f"depth/{frame:03d}.png"
-    shutil.copyfile(source / dep[j], assets / name)
-    log["survey"].append(
-        dict(
-            frame=frame,
-            R=r.tolist(),
-            C=c.tolist(),
-            depth=name,
-            depth_offset_s=round(float(dt[j] - rt[frame]), 6),
-        )
+def main():
+    src = root / "authoring"
+    assert (
+        digest(assets / "scan.avi")
+        == "22633bd1e068e2e34631d14c351e8e24c6253a8a3aa3cbb2905adcae2e12b4df"
     )
-(assets / "log.json").write_text(json.dumps(log, indent=2) + "\n")
-# Independent ground truth is only kept under authoring.
-r, x = poses(frames)
-points = x[:, None, :] + np.array([v["tips"] for v in pulses]) @ r.transpose(0, 2, 1)
-dist = cdist(points.reshape(-1, 3), np.array(log["caches"]))
-links = dist.argmin(1).reshape(-1, 2)
-assert (links[:, 0] != links[:, 1]).all()
-private = dict(
-    frames=frames,
-    contact=links.tolist(),
-    source_times=rt[frames].tolist(),
-    R=r.tolist(),
-    C=x.tolist(),
-)
-(out / "authoring/measurements.json").write_text(json.dumps(private, indent=2) + "\n")
-shutil.copyfile(source / "groundtruth.txt", out / "authoring/mocap.txt")
-shutil.copyfile(source / "rgb.txt", out / "authoring/rgb.txt")
-# Verify movie-to-sensor alignment against every decoded RGB frame in the original recording.
-v = cv.VideoCapture(str(movie))
-errs = []
-for file in rgb:
-    ok, f = v.read()
-    assert ok
-    ref = cv.imread(str(source / file), 0)
-    errs.append(float(cv.absdiff(cv.cvtColor(f, cv.COLOR_BGR2GRAY), ref).mean()))
-assert not v.read()[0] and max(errs) < 5
-print("RGB frames", len(rt), "max mean absolute RGB-to-AVI luma error", max(errs))
-print(
-    "survey frames",
-    len(survey),
-    "non-survey pulses",
-    len(frames),
-    "motion-capture samples",
-    len(g),
-)
+    assert (
+        digest(src / "rgb.txt")
+        == "69dd8458e19acc45d7aa89ec4b0bc25ba872a7070ee049a272ac73771fa2f2ea"
+    )
+    assert (
+        digest(src / "mocap.txt")
+        == "de1c4f91685f7ce0ec5bdc644f5aec007affc4d51b3476ddc946cbf21e48b166"
+    )
+    t = np.loadtxt(src / "rgb.txt", usecols=0)
+    g = np.loadtxt(src / "mocap.txt")
+    s = json.loads((src / "schedule.json").read_text())
+    R, C = poses(g, t[:-1])
+    ids = np.asarray(s["survey"])[np.rint(np.linspace(0, 11, 4)).astype(int)]
+    p = dict(
+        K=[[517.3, 0, 318.6], [0, 516.5, 255.3], [0, 0, 1]],
+        D=[0.2624, -0.9531, -0.0054, 0.0026, 1.1633],
+        times_s=(t - t[0]).round(6).tolist(),
+        centres_m=C.tolist(),
+        survey=[dict(frame=int(j), R=R[j].tolist()) for j in ids],
+        caches=s["caches"],
+        pulses=s["pulses"],
+    )
+    reference = json.loads((assets / "log.json").read_text())
+    for name in ["centres_m", "survey"]:
+        f = lambda v: [m["R"] for m in v] if name == "survey" else v
+        np.testing.assert_allclose(f(p[name]), f(reference[name]), rtol=0, atol=1e-10)
+    assert [m["frame"] for m in p["survey"]] == [
+        m["frame"] for m in reference["survey"]
+    ]
+    assert {k: v for k, v in p.items() if k not in ["survey", "centres_m"]} == {
+        k: v for k, v in reference.items() if k not in ["survey", "centres_m"]
+    }
+    if len(sys.argv) > 1:
+        Path(sys.argv[1]).write_text(json.dumps(p, indent=1) + "\n")
+    print("Verified video, calibration, centre samples, rotations and schedule.")
+
+
+if __name__ == "__main__":
+    main()

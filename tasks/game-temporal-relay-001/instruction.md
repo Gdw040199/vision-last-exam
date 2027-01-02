@@ -2,13 +2,15 @@
 
 A moving camera acts as a virtual relay. Its two probes connect pairs of stationary caches. Can two exchanges that are harmless to miss individually cause a large loss together, even though every link still exists?
 
-Use only `/workspace/scan.avi`, `/workspace/log.json` and `/workspace/depth/`. The caches, probes and exchanges are virtual. They do not appear in the recording.
+Work in the directory containing this task’s input files (`/workspace/` in Harbor). Use only `scan.avi` and `log.json`. The caches, probes and exchanges are virtual. They do not appear in the recording.
 
 ## Geometry
 
 The log contains 44 cache locations in world meters. Each of the 104 pulses gives a zero-based video frame and the two probe tips in camera meters at that instant. Camera axes point right, down and forward. At that frame each tip selects the nearest cache in 3D Euclidean distance. Ignore walls and visibility. The two selected IDs are distinct. There are no distance ties.
 
-Twelve survey frames have camera-to-world rotations R and optical centers C. A camera point p has world coordinates R p + C. K and the five OpenCV distortion coefficients describe the RGB camera. Each survey depth PNG is registered to the color view and gives optical-axis depth in units of 1/5000 meter. Zero is invalid. The nearest depth frame is used. Use decoded video order. Log times are capture times relative to frame zero.
+The log gives the camera centre C in world meters for each frame 0 through 638 in `centres_m`. Only four frames have a known camera-to-world rotation R in `survey`. A camera point p has world coordinates R p + C. The camera can turn independently of its direction of travel. Recover the missing orientations from the RGB recording. K and the five OpenCV distortion coefficients D describe the color camera.
+
+Use decoded video order. The 640 entries of `times_s` are capture times relative to frame zero. The last frame has no position and is not used for a pulse. Positions are interpolated motion-capture samples. No pulse falls in a tracking gap longer than 25 ms. No depth images are available.
 
 ## Exchanges
 
@@ -24,7 +26,7 @@ A cancellation skips only that exchange. All other poses, probe positions, times
 
 ## Answer
 
-Write `/workspace/answer.json` as a UTF-8 JSON object of at most 8192 bytes with exactly these unique keys.
+Write `answer.json` in that directory as a UTF-8 JSON object of at most 8192 bytes with exactly these unique keys.
 
 - `counts` gives the intact final record counts in cache ID order.
 - `pair` gives the two canceled pulse numbers in increasing order.

@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation, Slerp
 root = Path(__file__).resolve().parents[1]
 folder = root / "authoring"
 log = json.loads((root / "environment/assets/log.json").read_text())
-meas = json.loads((folder / "measurements.json").read_text())
+spec = json.loads((folder / "schedule.json").read_text())
 truth = json.loads((root / "tests/gt.json").read_text())
 frames = np.array([u["frame"] for u in log["pulses"]])
 ts = np.loadtxt(folder / "rgb.txt", usecols=0)
@@ -61,15 +61,16 @@ def run():
     assert len(ts) == 640 and len(frames) == 104 and (np.diff(frames) > 0).all()
     assert not set(frames) & {u["frame"] for u in log["survey"]}
     assert np.max(abs(ts - ts[0] - log["times_s"])) < 1e-6
-    residual = []
+    assert spec["pulses"] == log["pulses"] and spec["caches"] == log["caches"]
+    assert not set(spec["survey"]) & set(frames)
+    assert np.allclose(poses(ts[:-1])[1], log["centres_m"], atol=1.0e-9, rtol=0)
+    assert [o["frame"] for o in log["survey"]] == [15, 178, 393, 627]
     for o in log["survey"]:
         r, x = poses([ts[o["frame"]]])
-        assert np.allclose(r[0], o["R"]) and np.allclose(x[0], o["C"])
-        residual.append(abs(o["depth_offset_s"]))
-    print("Largest depth/RGB timestamp offset (s)", max(residual))
+        assert np.allclose(r[0], o["R"], atol=1.0e-9, rtol=0)
     t = ts[frames]
     contacts, margins = events(t)
-    assert np.array_equal(contacts, meas["contact"])
+    assert np.diff(g[:, 0])[np.searchsorted(g[:, 0], t) - 1].max() <= 0.025
     assert (contacts[:, 0] != contacts[:, 1]).all()
     worst = margins.min()
     limit = 0.02 + 2 * np.max(np.linalg.norm(tips, axis=-1)) * np.sin(np.deg2rad(0.5))
@@ -83,9 +84,10 @@ def run():
         "translation plus rotation bound",
         limit,
     )
-    assert worst > limit
+    assert worst > max(0.060, limit)
     for shift in [-0.02, -0.01, 0.01, 0.02]:
         k, gap = events(t + shift)
+        assert np.array_equal(k, contacts)
         print(
             "Time shift",
             shift,
@@ -148,13 +150,13 @@ def run():
             links[j - 1],
         )
     for s in [[], best[:1], best[-1:], best]:
-        print("Record 2 to receiver 27 skipping", s, witness(links, 2, 27, s))
+        print("Record 41 to receiver 24 skipping", s, witness(links, 41, 24, s))
     print(
         "Deletion leaves static edge set identical:",
         {frozenset(edge) for pos, edge in enumerate(links, 1) if pos not in best}
         == edges,
     )
-    assert witness(links, 2, 27, best) is None
+    assert witness(links, 41, 24, best) is None
     assert sum(map(len, play(links, best))) == sum(map(len, full)) - loss
 
 

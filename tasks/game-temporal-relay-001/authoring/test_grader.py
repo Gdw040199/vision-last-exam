@@ -45,5 +45,5 @@ with tempfile.TemporaryDirectory() as tmp:
     for i in range(len(gt["missing"])):
         assert check(dict(gt, missing=gt["missing"][:i] + gt["missing"][i + 1 :])) == 0
     print(
-        "PASS. 5,356 pulse pairs, 44 count changes, 20 omissions, malformed and duplicate input tests."
+        "PASS. 5,356 pulse pairs, 44 count changes, 9 omissions, malformed and duplicate input tests."
     )
